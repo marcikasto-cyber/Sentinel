@@ -23,7 +23,7 @@
       ],
       "invert_value": false,
       "value_per_unit_per_001lot": 1.0,
-      "data_note": "Goud via GC=F futures (proxy voor spot XAUUSD)",
+      "data_note": "Goud via biquote.io spot XAUUSD (Yahoo GC=F alleen als terugvaloptie)",
       "lookback": {
         "4H": 8,
         "1H": 10,
@@ -339,7 +339,7 @@
       }
     }
   ],
-  "min_quality_score": 65,
+  "min_quality_score": 70,
   "min_rr": 2.0,
   "management": {
     "be_trigger_r": 1.0,
@@ -356,6 +356,7 @@
     "stale_minutes": {
       "5M": 45,
       "15M": 120,
+      "30M": 180,
       "1H": 360,
       "4H": 720,
       "1D": 5760

@@ -6,6 +6,16 @@ Het beveiligde dashboard staat op GitHub Pages. Kosten: € 0.
 
 Je hebt nodig: een gratis GitHub-account en de zip `sentinel-cloud.zip`.
 
+## Snelste weg vanaf je iPhone (5 stappen)
+
+1. **Account en repo:** maak op https://github.com een gratis account en daarna een repo `sentinel` (Public).
+2. **Zip uploaden:** tik in de lege repo op **Add file > Upload files** en kies `sentinel-cloud.zip`. Tik op **Commit changes**.
+3. **Bestand toevoegen:** tik op **Add file > Create new file**, typ als naam `.github/workflows/sentinel.yml` en plak de inhoud van `.github/workflows/sentinel.yml` uit de zip (of de tekst uit de chat). Tik op **Commit changes**.
+4. **Wachtwoord instellen:** ga naar **Settings > Secrets and variables > Actions > New repository secret**. Naam: `SENTINEL_PASSWORD`. Waarde: je eigen wachtwoord (minimaal 6 tekens). Tik op **Add secret**.
+5. **Starten:** ga naar **Settings > Pages**, kies bij **Source** de optie **GitHub Actions**. Ga dan naar **Actions**, kies **Sentinel** en tik op **Run workflow > Run workflow**.
+
+Wacht ongeveer 2 minuten. Je site staat op `https://<jouw-gebruikersnaam>.github.io/sentinel/`. De eerste run pakt zelf de zip uit en zet alle bestanden klaar.
+
 ## Wat je krijgt
 
 - Een automatische scan elke 15 minuten (ook 's nachts en in het weekend).
@@ -32,6 +42,8 @@ Let op: de map `.github` moet mee. Zie je hem niet in je verkenner? Zet dan in W
 
 Controleer daarna: het bestand `.github/workflows/sentinel.yml` moet in de repo staan. Dat is het "cron-schema".
 
+Met de zip in de repo (in plaats van uitgepakt) kun je ook de korte iPhone-route hierboven gebruiken: de eerste run pakt de zip zelf uit.
+
 ## Stap 3: wachtwoord instellen (verplicht)
 
 1. Ga in de repo naar **Settings > Secrets and variables > Actions**.
@@ -49,7 +61,7 @@ Optioneel voor Telegram-meldingen: secrets `TELEGRAM_BOT_TOKEN` en `TELEGRAM_CHA
 ## Stap 5: eerste scan starten
 
 1. Ga naar het tabblad **Actions**.
-2. Kies links **Sentinel scan** en klik rechts **Run workflow** > **Run workflow**.
+2. Kies links **Sentinel** en klik rechts **Run workflow** > **Run workflow**.
 3. Wacht ongeveer 2 minuten. Je ziet een groene vink bij de run als alles klaar is.
 4. Open de site: `https://<jouw-gebruikersnaam>.github.io/<repo-naam>/`
 5. Log in met je gebruikersnaam (`markas82` of je eigen secret) en je wachtwoord.
@@ -58,7 +70,7 @@ Vanaf nu start GitHub de scan automatisch elke 15 minuten.
 
 ## Wachtwoord wijzigen
 
-Pas de secret `SENTINEL_PASSWORD` aan (Settings > Secrets and variables > Actions) en start daarna handmatig een run (Actions > Sentinel scan > Run workflow). Het oude wachtwoord werkt daarna niet meer.
+Pas de secret `SENTINEL_PASSWORD` aan (Settings > Secrets and variables > Actions) en start daarna handmatig een run (Actions > Sentinel > Run workflow). Het oude wachtwoord werkt daarna niet meer.
 
 ## Goed om te weten
 

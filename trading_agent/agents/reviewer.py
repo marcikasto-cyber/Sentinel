@@ -94,15 +94,15 @@ def review(ctx, idea, risk, news_info, cfg):
         objections.append("Markt is gesloten")
     if style == "SCALP" and not sess["killzone"]:
         objections.append("Buiten de killzone: geen scalp")
-    if style == "INTRADAY" and not sess["london_ny"]:
-        objections.append("Buiten de sessies Londen/New York: geen intraday")
+    if style == "INTRADAY" and not sess["active"]:
+        objections.append("Buiten de sessies (Sydney, Tokio, Londen, New York): geen intraday")
     if inst["kind"] == "crypto" and sess["weekend"] and style != "SWING":
         objections.append("Weekend: lagere liquiditeit op crypto, alleen swing toegestaan")
     if inst["kind"] != "crypto" and sess["weekend"]:
         objections.append("Weekend: forex en goud zijn gesloten")
 
     # 7. Kwaliteitsdrempel
-    min_q = int(cfg.get("min_quality_score", 65))
+    min_q = int(cfg.get("min_quality_score", 70))
     if idea["quality"] < min_q:
         objections.append(f"Kwaliteitsscore {idea['quality']} ligt onder de drempel {min_q}")
 

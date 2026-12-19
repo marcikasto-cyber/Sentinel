@@ -1,7 +1,10 @@
-"""Marktdata ophalen: Yahoo Finance voor goud en forex, Binance voor BTC.
+"""Marktdata ophalen: biquote.io als hoofd bron, Binance voor BTC,
+Yahoo Finance alleen als terugvaloptie.
 
-Geen API-sleutels nodig. Bij een 429 (te veel verzoeken) wacht de agent en
-probeert opnieuw; een oude schijfcache dient als vangnet.
+biquote.io is gratis, zonder API-sleutel en zonder registratie. Het levert
+goud als spot XAUUSD (geen futures-proxy), forex en crypto, met candles van
+1 dag tot 5 minuten (ook 30 minuten). Bij een fout of 429 schakelt de agent
+over op Yahoo. Een oude schijfcache dient als laatste vangnet.
 """
 import json
 import os
@@ -17,6 +20,7 @@ CACHE_DIR = os.path.join(ROOT, "data_cache")
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/125.0 Safari/537.36")
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
+BIQUOTE = "https://biquote.io/api/{symbol}/ohlc?interval={interval}&limit={limit}"
 
 
 def _get(url, timeout=20):
@@ -64,6 +68,31 @@ def _request_json(url, tries=2):
             err = exc
             time.sleep(1.5)
     raise err
+
+
+def fetch_biquote(symbol, interval, limit=1000, ttl=120):
+    """OHLC-candles van biquote.io (nieuwste eerst in de reactie)."""
+    name = f"biquote_{symbol}_{interval}_{limit}.json"
+    env = _read_cache(name, ttl)
+    if env is None:
+        url = BIQUOTE.format(symbol=urllib.parse.quote(symbol), interval=interval, limit=limit)
+        try:
+            env = _request_json(url)
+            _write_cache(name, env)
+        except Exception:
+            env = _read_cache(name, ttl, allow_stale=True)
+            if env is None:
+                raise
+    out = []
+    for b in env.get("bars") or []:
+        try:
+            t = datetime.fromisoformat(str(b["openTime"]).replace("Z", "+00:00")).astimezone(timezone.utc)
+            o, h, l, c = float(b["open"]), float(b["high"]), float(b["low"]), float(b["close"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        out.append({"t": t, "o": o, "h": h, "l": l, "c": c})
+    out.sort(key=lambda x: x["t"])
+    return out
 
 
 def fetch_raw(yahoo, interval, range_, ttl=300):
@@ -139,36 +168,62 @@ def fetch_binance(symbol, interval, limit, ttl=120):
     return out
 
 
-RANGES = {"1d": "1y", "1h": "90d", "15m": "30d", "5m": "5d"}
-BINANCE_LIMITS = {"1d": 400, "1h": 1000, "15m": 1000, "5m": 1000}
+RANGES = {"1d": "1y", "1h": "90d", "30m": "60d", "15m": "30d", "5m": "5d"}
+BINANCE_LIMITS = {"1d": 400, "1h": 1000, "30m": 1000, "15m": 1000, "5m": 1000}
+BIQUOTE_LIMIT = 1000
+KEYS = ("1d", "1h", "30m", "15m", "5m")
+OPTIONAL_KEYS = ("30m", "5m")
 
 
-def fetch_instrument(inst, ttl=300):
-    """Daily, 4H (uit 1H), 1H, 15M en 5M candles voor een instrument."""
-    keys = ("1d", "1h", "15m", "5m")
+def fetch_instrument(inst, ttl=120):
+    """Daily, 1H, 30M, 15M en 5M candles (4H wordt uit 1H gemaakt)."""
+    # 1. BTC: Binance spot
     if inst.get("binance"):
         try:
-            raw = {k: fetch_binance(inst["binance"], k, BINANCE_LIMITS[k]) for k in keys}
+            raw = {}
+            for key in KEYS:
+                try:
+                    raw[key] = fetch_binance(inst["binance"], key, BINANCE_LIMITS[key], ttl=ttl)
+                except Exception:
+                    if key in OPTIONAL_KEYS:
+                        raw[key] = []
+                    else:
+                        raise
             if raw["1h"] and raw["1d"] and raw["15m"]:
-                if not raw.get("5m"):
-                    raw["5m"] = []
                 return raw
         except Exception:
             pass
+    # 2. biquote.io (goud als spot XAUUSD, forex en crypto)
+    try:
+        bq_symbol = inst.get("biquote") or inst["symbol"]
+        raw = {}
+        for key in KEYS:
+            try:
+                raw[key] = fetch_biquote(bq_symbol, key, BIQUOTE_LIMIT, ttl=ttl)
+            except Exception:
+                if key in OPTIONAL_KEYS:
+                    raw[key] = []
+                else:
+                    raise
+        if raw["1h"] and raw["1d"] and raw["15m"]:
+            return raw
+    except Exception:
+        pass
+    # 3. Yahoo Finance als terugvaloptie
     raw = {}
-    for key in keys:
+    for key in KEYS:
         try:
             raw[key] = parse_candles(fetch_raw(inst["yahoo"], key, RANGES[key], ttl=ttl))
         except Exception:
-            if key == "5m":
-                raw[key] = []  # 5M is alleen nodig voor scalp; de rest blijft bruikbaar
+            if key in OPTIONAL_KEYS:
+                raw[key] = []  # 30M/5M zijn timing-timeframes; de rest blijft bruikbaar
             else:
                 raise
         time.sleep(0.4)  # vriendelijk voor de limiet van Yahoo
     return raw
 
 
-def fetch_all(instruments, ttl=300):
+def fetch_all(instruments, ttl=120):
     """Maximaal 3 tegelijk ophalen; geeft per symbool candles of een fout terug."""
     result = {}
     with ThreadPoolExecutor(max_workers=3) as pool:

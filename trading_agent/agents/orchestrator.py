@@ -36,7 +36,7 @@ def analyze_symbol(inst, raw, cfg, now, news_info, account, risk_pct):
     ctx = context.build(inst, raw, now)
     analyst = market_analyst.analyze(ctx)
     ideas = [entry_specialist.evaluate(ctx, s, cfg) for s in entry_specialist.STYLES]
-    min_q = int(cfg.get("min_quality_score", 65))
+    min_q = int(cfg.get("min_quality_score", 70))
 
     out = {
         "symbol": inst["symbol"], "name": inst["name"], "kind": inst["kind"],
@@ -44,8 +44,8 @@ def analyze_symbol(inst, raw, cfg, now, news_info, account, risk_pct):
         "data_note": inst.get("data_note", ""),
         "trends": {k: {"dir": ctx["trends"][k][0], "detail": ctx["trends"][k][1]}
                    for k in ("1D", "4H")},
-        "trends_extra": {"1H": {"dir": analyst["dirs"]["1H"]}, "15M": {"dir": analyst["dirs"]["15M"]},
-                         "5M": {"dir": analyst["dirs"]["5M"]}},
+        "trends_extra": {"1H": {"dir": analyst["dirs"]["1H"]}, "30M": {"dir": analyst["dirs"]["30M"]},
+                         "15M": {"dir": analyst["dirs"]["15M"]}, "5M": {"dir": analyst["dirs"]["5M"]}},
         "spark": [c["c"] for c in raw["1h"][-48:]],
         "news": engine._news_view(news_info),
         "bias": ("long" if ctx["trends"]["1D"][0] == "up"

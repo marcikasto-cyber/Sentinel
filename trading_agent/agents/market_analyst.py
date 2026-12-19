@@ -1,8 +1,8 @@
-"""Agent 1 - Marktanalist: trend, structuur en marktregime op D1/H4/H1/M15/M5."""
+"""Agent 1 - Marktanalist: trend, structuur en marktregime op D1/H4/H1/30M/M15/M5."""
 from .. import indicators as ind
 
 NAME = "Marktanalist"
-ROLE = "Trend, structuur, regime (D1/H4/H1/M15/M5)"
+ROLE = "Trend, structuur, regime (D1/H4/H1/30M/M15/M5)"
 
 DIR_TXT = {"up": "stijgend", "down": "dalend"}
 
@@ -16,7 +16,8 @@ def analyze(ctx):
     trends = ctx["trends"]
     price = ctx["price"]
 
-    dirs = {k: trends[k][0] for k in ("1D", "4H", "1H")}
+    dirs = {k: trends[k][0] for k in ("1D", "4H", "1H", "30M")}
+    dirs["30M"] = ind.swing_trend(tf["30M"]["candles"], 2)[0] if len(tf["30M"]["candles"]) >= 12 else None
     dirs["15M"] = ind.swing_trend(tf["15M"]["candles"], 2)[0] if len(tf["15M"]["candles"]) >= 12 else None
     dirs["5M"] = ind.swing_trend(tf["5M"]["candles"], 2)[0] if len(tf["5M"]["candles"]) >= 12 else None
 
@@ -75,7 +76,7 @@ def analyze(ctx):
         "role": ROLE,
         "status": status,
         "dirs": dirs,
-        "trends": {k: {"dir": dirs[k], "detail": trends[k][1]} for k in ("1D", "4H", "1H")},
+        "trends": {k: {"dir": dirs[k], "detail": trends[k][1]} for k in ("1D", "4H", "1H", "30M")},
         "structure": structure,
         "regime": regime,
         "regime_detail": regime_detail,

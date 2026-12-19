@@ -134,6 +134,76 @@ def _esc(x):
     return html.escape(str(x))
 
 
+SESSION_ZONES = [("Sydney", "Australia/Sydney"), ("Tokio", "Asia/Tokyo"),
+                 ("Londen", "Europe/London"), ("New York", "America/New_York")]
+TF_ORDER = ("1D", "4H", "1H", "30M", "15M", "5M")
+STYLE_TF = {
+    "SWING": {"trend": "1D", "zone": "1D", "entry": "4H", "align": ["4H"]},
+    "INTRADAY": {"trend": "1D", "zone": "4H", "entry": "1H", "align": ["4H", "30M"]},
+    "SCALP": {"trend": "4H", "zone": "15M", "entry": "5M", "align": ["1H", "30M"]},
+}
+STAGE_TXT = {
+    "no_touch": "wacht: prijs nog niet in de zone",
+    "no_rejection": "wacht: nog geen duidelijke afwijzing",
+    "no_confirm": "wacht: nog geen bevestiging",
+    "invalidated": "ongeldig geworden: wacht op nieuwe aflezing",
+    "stale": "verlopen: wacht op nieuwe aflezing",
+    "trend": "geen duidelijke trend",
+    "zone": "geen zone gevonden",
+    "data": "te weinig data",
+    "session": "buiten de sessie",
+}
+
+
+def _session_clock(iso):
+    dt = datetime.fromisoformat(iso)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return " · ".join(f"{name} {dt.astimezone(ZoneInfo(z)).strftime('%H:%M')}" for name, z in SESSION_ZONES)
+
+
+def _trends_html(a):
+    tr = dict(a.get("trends") or {})
+    tr.update(a.get("trends_extra") or {})
+    if not tr:
+        return ""
+    bits = []
+    for label in TF_ORDER:
+        d = (tr.get(label) or {}).get("dir")
+        arrow = {"up": "\u2191", "down": "\u2193"}.get(d, "\u2013")
+        cls = {"up": "up", "down": "down"}.get(d, "")
+        bits.append(f'<span class="tfdir {cls}">{label} {arrow}</span>')
+    return '<div class="tfrow"><span class="tfl">Trend:</span>' + "".join(bits) + '</div>'
+
+
+def _styles_html(a, min_q):
+    ideas = a.get("ideas") or []
+    if not ideas:
+        return ""
+    sig = a.get("signal") or {}
+    rows = []
+    for idea in ideas:
+        typ = idea.get("type", "")
+        tfs = idea.get("timeframes") or STYLE_TF.get(typ, {})
+        tf_txt = (f"trend {_esc(tfs.get('trend', '-'))} \u00b7 zone {_esc(tfs.get('zone', '-'))} "
+                  f"\u00b7 entry {_esc(tfs.get('entry', '-'))}")
+        q = idea.get("quality")
+        if idea.get("ok"):
+            if q is not None and q >= min_q:
+                cls, txt = "ok", f"setup compleet \u00b7 kwaliteit {q}/100"
+            else:
+                cls, txt = "wait", (f"setup compleet, maar kwaliteit {q}/100 ligt onder de drempel {min_q}")
+            if sig and sig.get("type") == typ:
+                txt += " \u00b7 gekozen als signaal"
+        else:
+            cls = "off" if idea.get("stage") in ("session", "trend", "data") else "wait"
+            txt = idea.get("reason") or STAGE_TXT.get(idea.get("stage"), "wacht")
+        rows.append(f'<div class="style-row {cls}"><span class="sn">{_esc(TYPE_LABEL.get(typ, typ))}</span>'
+                    f'<span class="stf">{tf_txt}</span><span class="sst">{_esc(txt)}</span></div>')
+    return ('<div class="styles"><div class="styles-h">Stijlen (alle drie onderzocht)</div>'
+            + "".join(rows) + '</div>')
+
+
 def _spark(values, color):
     if not values or len(values) < 2:
         return ""
@@ -192,7 +262,7 @@ def _levels_html(kind, sym, sig, extra_class="", is_open=False):
             f'</div>')
 
 
-def _card(a):
+def _card(a, min_q=70):
     if not a.get("ok"):
         return (f'<article class="card"><div class="chead"><div><div class="sym">{_esc(a["symbol"])} '
                 f'<span class="nm">{_esc(a.get("name", ""))}</span></div></div></div>'
@@ -221,10 +291,11 @@ def _card(a):
                  f'<div class="px"><div class="price">{_esc(fmt(kind, sym, a["price"]))}</div>'
                  f'<div class="chg {chg_cls}">{chg_txt}</div></div></div>')
     parts.append(_spark(a.get("spark"), spark_color))
+    parts.append(_trends_html(a))
     parts.append(f'<div class="badge {badge_cls}">{_esc(status)}</div>')
     if sig and sig.get("quality") is not None:
         q = sig["quality"]
-        qcls = "q-high" if q >= 80 else ("q-mid" if q >= 65 else "q-low")
+        qcls = "q-high" if q >= 85 else ("q-mid" if q >= min_q else "q-low")
         parts.append(f'<span class="tag {qcls}">kwaliteit {q}/100</span>')
 
     shown = sig or open_sig
@@ -264,6 +335,7 @@ def _card(a):
     if cand:
         parts.append(_levels_html(kind, sym, cand, "dim"))
         parts.append(f'<div class="exp">Kandidaat-setup ({_esc(TYPE_LABEL[cand["type"]])}), maar telt niet als signaal.</div>')
+    parts.append(_styles_html(a, min_q))
     parts.append(_agents_html(a.get("agents") or []))
     parts.append(_checks_html(a.get("checks") or []))
     if a.get("data_note"):
@@ -285,7 +357,7 @@ def _top_signals(signals):
             q = s.get("quality")
             q_html = ""
             if q is not None:
-                qcls = "q-high" if q >= 80 else ("q-mid" if q >= 65 else "q-low")
+                qcls = "q-high" if q >= 85 else ("q-mid" if q >= 70 else "q-low")
                 q_html = f'<span class="tag {qcls}">kwaliteit {q}/100</span>'
             r_now = s.get("r_result")
             r_txt = f' \u00b7 nu <b>{r_now:+.2f}R</b>' if r_now is not None else ""
@@ -525,7 +597,8 @@ def build_html(result, cfg):
         open_mkt = bool(a.get("ok")) and (a.get("kind") == "crypto" or sess["market_open"])
         return (0 if has_sig else 1, 0 if open_mkt else (1 if a.get("ok") else 2))
 
-    cards = "".join(_card(a) for a in sorted(result["instruments"], key=card_key))
+    min_q = int(cfg.get("min_quality_score", 70))
+    cards = "".join(_card(a, min_q) for a in sorted(result["instruments"], key=card_key))
     stats = [
         ("Signalen vandaag", str(len(today))),
         ("Lopende signalen", str(st["open"])),
@@ -618,6 +691,19 @@ header.top{{display:flex;flex-wrap:wrap;justify-content:space-between;align-item
 .checks .cl{{color:#c8d5e3}} .checks li.no .cl{{color:var(--mut)}}
 .checks .cd{{color:var(--mut)}}
 .foot{{font-size:11px;color:#5f7389;margin-top:8px}}
+.tfrow{{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:2px 0 6px;font-size:11.5px}}
+.tfl{{color:var(--mut)}}
+.tfdir{{padding:1px 6px;border-radius:5px;background:#0b1219;border:1px solid var(--line);color:var(--mut);font-variant-numeric:tabular-nums}}
+.tfdir.up{{color:var(--green)}} .tfdir.down{{color:var(--red)}}
+.styles{{border-top:1px solid var(--line);margin-top:8px;padding-top:7px}}
+.styles-h{{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}}
+.style-row{{display:grid;grid-template-columns:56px 1fr;gap:1px 8px;font-size:11.5px;padding:3px 0}}
+.style-row .sn{{font-weight:700;color:#c8d5e3}}
+.style-row .stf{{color:var(--mut)}}
+.style-row .sst{{grid-column:2;color:var(--mut)}}
+.style-row.ok .sn{{color:var(--green)}} .style-row.ok .sst{{color:#b8c7d9}}
+.style-row.wait .sn{{color:var(--amber)}}
+.style-row.off .sn{{color:#5f7389}}
 h2{{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:26px 0 10px;font-weight:600}}
 .tblwrap{{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}}
 table{{width:100%;border-collapse:collapse;font-size:12.5px;min-width:960px}}
@@ -668,7 +754,7 @@ footer{{margin-top:26px;color:#5f7389;font-size:11.5px;line-height:1.6}}
 <div class="wrap">
 <header class="top">
   <div class="brand">SENTINEL<span>SENTINEL-team \u00b7 XAUUSD \u00b7 BTCUSD \u00b7 major forex</span></div>
-  <div class="clock">scan: <b>{now.strftime('%a %d %b %Y %H:%M')} UTC</b> \u00b7 {nl_time(result['generated_at'])} NL \u00b7 Londen {sess['london_time']} \u00b7 New York {sess['ny_time']} \u00b7 pagina ververst elke 30 s<span id="scanage"></span><br><span class="asbar"><button class="asbtn" id="asbtn" type="button" data-scan="{_esc(result['generated_at'])}">Auto-scan</button><span class="asmsg" id="asmsg"></span></span><a href="/wachtwoord" style="color:var(--mut)">Wachtwoord wijzigen</a> \u00b7 <a href="/uitloggen" style="color:var(--mut)">Uitloggen</a></div>
+  <div class="clock">scan: <b>{now.strftime('%a %d %b %Y %H:%M')} UTC</b> \u00b7 {nl_time(result['generated_at'])} NL \u00b7 {_session_clock(result['generated_at'])} \u00b7 pagina ververst elke 30 s<span id="scanage"></span><br><span class="asbar"><button class="asbtn" id="asbtn" type="button" data-scan="{_esc(result['generated_at'])}">Auto-scan</button><span class="asmsg" id="asmsg"></span></span><a href="/wachtwoord" style="color:var(--mut)">Wachtwoord wijzigen</a> \u00b7 <a href="/uitloggen" style="color:var(--mut)">Uitloggen</a></div>
 </header>
 <div class="banner">{sess_pills}{market_pill}<span class="pill {news_cls}">{_esc(news_txt)}</span></div>
 {_top_signals(result['signals'])}
@@ -677,10 +763,11 @@ footer{{margin-top:26px;color:#5f7389;font-size:11.5px;line-height:1.6}}
 <h2>Recente signalen (paper-tracking)</h2>
 <div class="tblwrap">{_signals_table(result['signals'])}</div>
 <footer>
-Werking: de SENTINEL-orkestrator co\u00f6rdineert 5 agentrollen: Marktanalist (D1/H4/H1/M15/M5), Entry-specialist (zone, afwijzing, bevestiging, timing), Risk-manager (SL, TP1, TP2, RR, risico), Independent Reviewer (tegenargumenten, vetorecht) en Trade-manager (open posities).<br>
-De markt bepaalt de stijl (swing, intraday of scalp). Geen complete setup met kwaliteit \u2265 {int(cfg.get('min_quality_score', 65))}/100 = NO TRADE. Risk:reward TP1 1:2, TP2 1:3 \u00b7 risico {result['risk_pct']}% per trade \u00b7 nieuwsblokkade \u00b1{cfg['news']['blackout_minutes']} min.<br>
-Trade management: break-even bij +{cfg['management']['be_trigger_r']:g}R, {cfg['management']['tp1_partial_pct']}% deelwinst op TP1 ({cfg['management']['tp1_r']:g}R) met stop naar +{cfg['management']['tp1_lock_r']:g}R, daarna trailing {cfg['management']['trail_atr']:g}\u00d7ATR en structuur tot TP2 ({cfg['management']['tp2_r']:g}R). De stop gaat nooit terug.<br>
-Koersen: Yahoo Finance (goud via GC=F futures als proxy voor spot XAUUSD, forex via Yahoo), BTC via Binance. Nieuws: {_esc(result['news']['source'])}. Educatief. Geen financieel advies. Resultaten zijn papieren signalen, geen uitgevoerde trades.
+Werking: de SENTINEL-orkestrator co\u00f6rdineert 5 agentrollen: Marktanalist (D1/4H/1H/30M/15M/5M), Entry-specialist (zone, afwijzing, bevestiging, timing), Risk-manager (SL, TP1, TP2, RR, risico), Independent Reviewer (tegenargumenten, vetorecht) en Trade-manager (open posities).<br>
+Alle drie de stijlen worden bij elke scan onderzocht: Swing (D1-zone, 4H-entry), Intraday (4H-zone, 1H-entry, trend 1D/4H/30M) en Scalp (15M-zone, 5M-entry, bevestiging 1H/30M; alleen in een killzone). De markt bepaalt welke stijl doorkomt. Geen complete setup met kwaliteit \u2265 {int(cfg.get('min_quality_score', 70))}/100 = NO TRADE. Risk:reward TP1 1:2, TP2 1:3 \u00b7 risico {result['risk_pct']}% per trade \u00b7 nieuwsblokkade \u00b1{cfg['news']['blackout_minutes']} min.<br>
+Geen martingale, geen grid, geen averaging down: \u00e9\u00e9n positie per instrument, vaste risicogrootte per trade en de stop gaat nooit omlaag.<br>
+Trade management: break-even bij +{cfg['management']['be_trigger_r']:g}R, {cfg['management']['tp1_partial_pct']}% deelwinst op TP1 ({cfg['management']['tp1_r']:g}R) met stop naar +{cfg['management']['tp1_lock_r']:g}R, daarna trailing {cfg['management']['trail_atr']:g}\u00d7ATR en structuur tot TP2 ({cfg['management']['tp2_r']:g}R).<br>
+Koersen: biquote.io (goud als spot XAUUSD, forex en crypto), BTC via Binance; Yahoo Finance alleen als terugvaloptie. Nieuws: {_esc(result['news']['source'])}. Educatief. Geen financieel advies. Resultaten zijn papieren signalen, geen uitgevoerde trades.
 </footer>
 </div>
 <button class="totop" id="totop" type="button" aria-label="Terug naar boven" title="Terug naar boven">&#8593;</button>

@@ -34,18 +34,21 @@ def session_info(now, kind="forex"):
     # forex en goud: dicht van vrijdag 17:00 New York tot zondag 17:00 New York
     wd = ny.weekday()
     market_open = not (wd == 5 or (wd == 4 and ny.time() >= time(17)) or (wd == 6 and ny.time() < time(17)))
-    weekend = wd >= 5
+    weekend = not market_open
 
     killzone = None
-    if _between(london.time(), time(8), time(11)):
-        killzone = "London open"
-    elif _between(ny.time(), time(8, 30), time(11, 30)):
-        killzone = "New York open"
+    if market_open:
+        if _between(london.time(), time(8), time(11)):
+            killzone = "London open"
+        elif _between(ny.time(), time(8, 30), time(11, 30)):
+            killzone = "New York open"
+        elif _between(tokyo.time(), time(9), time(11)):
+            killzone = "Tokio open"
+
+    if not market_open:
+        active = []  # forex-sessies zijn dicht in het weekend
 
     london_ny = ("Londen" in active) or ("New York" in active)
-    if weekend:
-        london_ny = False
-        killzone = None
 
     return {
         "active": active,
@@ -53,6 +56,8 @@ def session_info(now, kind="forex"):
         "killzone": killzone,
         "market_open": True if kind == "crypto" else market_open,
         "weekend": weekend,
+        "sydney_time": sydney.strftime("%H:%M"),
+        "tokyo_time": tokyo.strftime("%H:%M"),
         "london_time": london.strftime("%H:%M"),
         "ny_time": ny.strftime("%H:%M"),
     }
@@ -63,11 +68,12 @@ def session_allows(needed, sess, kind, now):
     if kind == "crypto" and sess["weekend"]:
         return False, "weekend: lagere liquiditeit op crypto, alleen swing toegestaan"
     if needed == "london_ny":
-        if sess["london_ny"]:
+        if sess["active"]:
             return True, "actieve sessie: " + ", ".join(sess["active"])
-        return False, "buiten Londen/New York (" + (", ".join(sess["active"]) or "geen sessie") + ")"
+        return False, "buiten de sessies (Sydney, Tokio, Londen, New York)"
     if needed == "killzone":
         if sess["killzone"]:
             return True, sess["killzone"] + " actief"
-        return False, "buiten de killzones (London open 08:00-11:00, New York open 08:30-11:30 lokaal)"
+        return False, ("buiten de killzones (London open 08:00-11:00, New York open 08:30-11:30, "
+                       "Tokio open 09:00-11:00 lokaal)")
     return True, "altijd"

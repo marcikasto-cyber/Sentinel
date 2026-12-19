@@ -6,7 +6,7 @@ Zo rekent niemand met eigen of verouderde cijfers.
 from .. import indicators as ind
 from .. import sessions as sess_mod
 
-TF_SECONDS = {"1D": 86400, "4H": 14400, "1H": 3600, "15M": 900, "5M": 300}
+TF_SECONDS = {"1D": 86400, "4H": 14400, "1H": 3600, "30M": 1800, "15M": 900, "5M": 300}
 ZONE_TFS = ("1D", "4H", "1H", "15M")
 
 
@@ -15,6 +15,7 @@ def build(inst, raw, now):
         "1D": {"candles": ind.closed_candles(raw.get("1d") or [], 86400, now)},
         "1H": {"candles": ind.closed_candles(raw.get("1h") or [], 3600, now)},
         "4H": {"candles": ind.closed_candles(ind.resample(raw.get("1h") or [], 4), 14400, now)},
+        "30M": {"candles": ind.closed_candles(raw.get("30m") or [], 1800, now)},
         "15M": {"candles": ind.closed_candles(raw.get("15m") or [], 900, now)},
         "5M": {"candles": ind.closed_candles(raw.get("5m") or [], 300, now)},
     }
@@ -34,7 +35,7 @@ def build(inst, raw, now):
             break
     change_pct = ((price - prev_close) / prev_close * 100.0) if prev_close else 0.0
 
-    trends = {k: ind.swing_trend(tf[k]["candles"], 2) for k in ("1D", "4H", "1H")}
+    trends = {k: ind.swing_trend(tf[k]["candles"], 2) for k in ("1D", "4H", "1H", "30M")}
 
     zones = {}
     for k in ZONE_TFS:

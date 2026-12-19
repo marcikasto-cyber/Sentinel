@@ -15,12 +15,12 @@ STYLES = [
     {"type": "SWING", "trend_tf": "1D", "zone_tf": "1D", "entry_tf": "4H",
      "need": None, "expiry_hours": 120, "align": ["4H"]},
     {"type": "INTRADAY", "trend_tf": "1D", "zone_tf": "4H", "entry_tf": "1H",
-     "need": "london_ny", "expiry_hours": 24, "align": ["4H"]},
+     "need": "london_ny", "expiry_hours": 24, "align": ["4H", "30M"]},
     {"type": "SCALP", "trend_tf": "4H", "zone_tf": "15M", "entry_tf": "5M",
-     "need": "killzone", "expiry_hours": 4, "align": ["1H", "1D"]},
+     "need": "killzone", "expiry_hours": 4, "align": ["1H", "30M"]},
 ]
 STYLE_LABEL = {"SWING": "Swing", "INTRADAY": "Intraday", "SCALP": "Scalp"}
-TF_LABEL = {"1D": "daily", "4H": "4H", "1H": "1H", "15M": "15 min", "5M": "5 min"}
+TF_LABEL = {"1D": "daily", "4H": "4H", "1H": "1H", "30M": "30 min", "15M": "15 min", "5M": "5 min"}
 RANKS = {"no_touch": 1, "no_rejection": 2, "no_confirm": 3, "invalidated": 3, "stale": 4}
 
 
@@ -41,7 +41,9 @@ def evaluate(ctx, style, cfg):
 
     res = {"type": style["type"], "entry_tf": style["entry_tf"], "ok": False, "side": None,
            "stage": None, "rank": 0, "quality": 0, "quality_parts": [], "reason": "",
-           "checks": [], "signal": None, "zone": None}
+           "checks": [], "signal": None, "zone": None,
+           "timeframes": {"trend": style["trend_tf"], "zone": style["zone_tf"],
+                          "entry": style["entry_tf"], "align": list(style["align"])}}
     checks = res["checks"]
 
     tdir, tdetail = trends[style["trend_tf"]]
@@ -50,7 +52,8 @@ def evaluate(ctx, style, cfg):
 
     if style["need"]:
         ok, detail = sess_mod.session_allows(style["need"], sess, inst["kind"], now)
-        label = "Killzone (London/NY open)" if style["need"] == "killzone" else "Sessie (Londen of New York)"
+        label = ("Killzone (open van Londen/NY/Tokio)" if style["need"] == "killzone"
+                 else "Sessie (Sydney/Tokio/Londen/NY)")
         checks.append({"label": label, "ok": ok, "detail": detail})
         if not ok:
             res.update(stage="session", rank=-1, reason=detail)
@@ -128,28 +131,31 @@ def evaluate(ctx, style, cfg):
                    "detail": f"stop {engine.fmt_price(sig['sl'], inst)} "
                              f"(buffer {engine.fmt_price(sig['buffer'], inst)})"})
 
-    # ---------- kwaliteitsscore (0-100) ----------
-    q = 50
-    parts = [("Setup compleet: afwijzing + bevestiging in de zone", 50)]
+    # ---------- kwaliteitsscore (echte 0-100 schaal) ----------
+    # Setup 40 + trendbevestiging max 20 + Fibonacci 15 + zone 10 + patroon 10
+    # + sessie 5 = max 100 (swing zonder sessiebonus: max 95). Drempel in config.
+    q = 40
+    parts = [("Setup compleet: afwijzing + bevestiging in de zone", 40)]
 
     def add(label, pts):
         nonlocal q
         q += pts
         parts.append((label, pts))
 
-    for atf in style["align"]:
+    align = style["align"]
+    per = int(20 / len(align)) if align else 0
+    for atf in align:
         d = trends[atf][0] if atf in trends else None
         if d is not None and d == tdir:
-            pts = 10 if style["type"] != "SCALP" or atf == "1H" else 5
-            add(f"Trend {TF_LABEL[atf]} bevestigt de richting", pts)
+            add(f"Trend {TF_LABEL[atf]} bevestigt de richting", per)
         elif d is not None and d != tdir:
             add(f"Trend {TF_LABEL[atf]} loopt tegengesteld", -10)
     if fib_ok:
-        add("Fibonacci-confluentie (50-61,8%)", 10)
+        add("Fibonacci-confluentie (50-61,8%)", 15)
     if zone["touches"] >= 3:
-        add("Zone met 3 of meer reacties", 5)
+        add("Zone met 3 of meer reacties", 10)
     if len(sig["patterns"]) >= 2:
-        add("Sterk afwijkingspatroon", 5)
+        add("Sterk afwijkingspatroon", 10)
     if style["need"]:
         add("Actieve sessie/killzone", 5)
 
@@ -163,8 +169,8 @@ def evaluate(ctx, style, cfg):
 
     sig["quality"] = max(0, min(100, int(round(q))))
     sig["quality_parts"] = parts
-    checks.append({"label": "Kwaliteitsscore", "ok": sig["quality"] >= int(cfg.get("min_quality_score", 65)),
-                   "detail": f"{sig['quality']}/100 (drempel {int(cfg.get('min_quality_score', 65))})"})
+    checks.append({"label": "Kwaliteitsscore", "ok": sig["quality"] >= int(cfg.get("min_quality_score", 70)),
+                   "detail": f"{sig['quality']}/100 (drempel {int(cfg.get('min_quality_score', 70))})"})
     res.update(ok=True, stage="ok", rank=5, signal=sig, quality=sig["quality"],
                quality_parts=parts,
                reason=f"Setup compleet: {side.upper()} volgens {STYLE_LABEL[style['type']].lower()}, "
