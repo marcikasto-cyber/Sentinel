@@ -1,0 +1,466 @@
+"""Rapportage: console-tekst, markdown-signalen en het HTML-dashboard."""
+import html
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+NL = ZoneInfo("Europe/Amsterdam")
+TYPE_LABEL = {"SWING": "Swing", "INTRADAY": "Intraday", "SCALP": "Scalp"}
+SIDE_LABEL = {"long": "LONG", "short": "SHORT"}
+STATUS_LABEL = {"WIN": "WINST", "LOSS": "VERLIES", "BE": "BREAK-EVEN", "OPEN": "OPEN",
+                "EXPIRED": "VERLOPEN"}
+
+
+def fmt(kind, symbol, x):
+    if x is None:
+        return "-"
+    if kind == "forex" and not str(symbol).endswith("JPY"):
+        return f"{x:.5f}"
+    if str(symbol).endswith("JPY"):
+        return f"{x:.3f}"
+    if kind == "crypto":
+        return f"{x:,.0f}" if abs(x) >= 1000 else f"{x:.2f}"
+    return f"{x:,.2f}"
+
+
+def nl_time(iso, fmt_str="%a %d %b %H:%M"):
+    dt = datetime.fromisoformat(iso)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(NL).strftime(fmt_str)
+
+
+def _pct(a, b):
+    return f"\u2212{abs((a - b) / b * 100):.2f}%"
+
+
+def _plan_txt(plan):
+    if not plan:
+        return ""
+    return (f"break-even bij +{plan.get('be_trigger_r', 1):g}R · "
+            f"{plan.get('tp1_partial_pct', 50)}% deelwinst op TP1 ({plan.get('tp1_r', 2):g}R), "
+            f"stop naar +{plan.get('tp1_lock_r', 0.5):g}R · daarna trailing "
+            f"{plan.get('trail_atr', 1.5):g}×ATR tot TP2 ({plan.get('tp2_r', 3):g}R)")
+
+
+# ---------- console ----------
+def build_console(result):
+    now = datetime.fromisoformat(result["generated_at"])
+    s = result["session"]
+    lines = [f"SENTINEL-team scan {now.strftime('%Y-%m-%d %H:%M')} UTC | sessies: "
+             f"{', '.join(s['active']) or 'geen'} | markt: {'open' if s['market_open'] else 'gesloten'}"]
+    for a in result["instruments"]:
+        if not a.get("ok"):
+            lines.append(f"  {a['symbol']:<7} GEEN DATA ({a.get('error', '')})")
+            continue
+        sig = a.get("signal")
+        extra = ""
+        if sig:
+            q = f" kwaliteit {sig.get('quality')}/100" if sig.get("quality") is not None else ""
+            extra = (f" | {TYPE_LABEL.get(sig['type'], sig['type'])} entry {fmt(a['kind'], a['symbol'], sig['entry'])} "
+                     f"SL {fmt(a['kind'], a['symbol'], sig['sl'])} "
+                     f"TP1 {fmt(a['kind'], a['symbol'], sig.get('tp1', sig['tp']))} "
+                     f"TP2 {fmt(a['kind'], a['symbol'], sig.get('tp2'))} "
+                     f"| {sig['lot']} lot | risico ${sig['risk_usd']} |{q} "
+                     f"verloopt {nl_time(sig['expires_at'], '%d %b %H:%M')} NL")
+        else:
+            extra = " | " + (a.get("note") or a.get("reason") or "")
+        lines.append(f"  {a['symbol']:<7} {fmt(a['kind'], a['symbol'], a['price']):>10}  "
+                     f"{a['status']:<16}{extra}")
+    st = result["stats"]
+    lines.append(f"Signalen: {st['open']} open | gesloten {st['closed']} | winrate {st['win_rate']} | "
+                 f"break-even {st.get('be', 0)} | totaal R {st['total_r']}")
+    return "\n".join(lines)
+
+
+# ---------- markdown ----------
+def build_markdown(result, cfg):
+    now = datetime.fromisoformat(result["generated_at"])
+    s = result["session"]
+    out = [f"# SENTINEL-team-signalen — {now.strftime('%d-%m-%Y %H:%M')} UTC ({nl_time(result['generated_at'])} NL)", ""]
+    out.append(f"- Sessies: {', '.join(s['active']) or 'geen'} | markt: {'open' if s['market_open'] else 'gesloten'}")
+    out.append(f"- Rekening: ${result['account']:,.0f} | risico per trade: {result['risk_pct']}%")
+    out.append(f"- Nieuwsbron: {result['news']['source']}")
+    out.append("")
+    sigs = [a for a in result["instruments"] if a.get("signal")]
+    out.append("## Actieve signalen")
+    out.append("")
+    if not sigs:
+        out.append("Geen nieuw signaal op dit moment (NO TRADE). Zie hieronder waarom.")
+        out.append("")
+    for a in sigs:
+        sig = a["signal"]
+        kind, sym = a["kind"], a["symbol"]
+        out.append(f"### {sym} ({a['name']}) — {sig.get('verdict', SIDE_LABEL[sig['side']])} · {TYPE_LABEL[sig['type']]}")
+        out.append("")
+        out.append(f"- **Entry:** {fmt(kind, sym, sig['entry'])}")
+        out.append(f"- **Stop loss:** {fmt(kind, sym, sig['sl'])} (risico {fmt(kind, sym, sig['risk'])})")
+        out.append(f"- **TP1:** {fmt(kind, sym, sig['tp1'])} (1:{sig['rr']:.0f}, deelwinst)")
+        out.append(f"- **TP2:** {fmt(kind, sym, sig['tp2'])} (1:{sig.get('rr_tp2', 3):.1f}, runner)")
+        out.append(f"- **Kwaliteit:** {sig.get('quality')}/100")
+        out.append(f"- **Positie:** {sig['lot']} lot | risico ${sig['risk_usd']} ({sig['risk_pct']}% van ${sig['account']:,.0f})")
+        out.append(f"- **Sessie:** {sig['session']}" + (f" | killzone: {sig['killzone']}" if sig.get("killzone") else ""))
+        out.append(f"- **Geldig tot:** {nl_time(sig['expires_at'])} NL (daarna verlopen)")
+        out.append(f"- **Zone:** {fmt(kind, sym, sig['zone']['bottom'])} – {fmt(kind, sym, sig['zone']['top'])} "
+                   f"({sig['zone']['touches']} reacties)")
+        out.append(f"- **Afwijzing:** {', '.join(sig['patterns'])}")
+        out.append(f"- **Trade management:** {_plan_txt(sig.get('plan'))}")
+        out.append("")
+    out.append("## Overige instrumenten")
+    out.append("")
+    for a in result["instruments"]:
+        if a.get("signal"):
+            continue
+        if not a.get("ok"):
+            out.append(f"- **{a['symbol']}** — GEEN DATA")
+            continue
+        reason = a.get("note") or a.get("reason") or ""
+        out.append(f"- **{a['symbol']}** — {a['status']}" + (f": {reason}" if reason else ""))
+    out.append("")
+    st = result["stats"]
+    out.append("## Resultaten tot nu toe (paper)")
+    out.append("")
+    out.append(f"- Open: {st['open']} | gesloten: {st['closed']} | winst: {st['wins']} | verlies: {st['losses']} "
+               f"| break-even: {st.get('be', 0)} | verlopen: {st['expired']}")
+    out.append(f"- Winrate: {st['win_rate'] if st['win_rate'] is not None else '-'}% | totaal R: {st['total_r']} "
+               f"| gem. R: {st['avg_r'] if st['avg_r'] is not None else '-'}")
+    out.append("")
+    out.append("_Educatief. Geen financieel advies._")
+    out.append("")
+    return "\n".join(out)
+
+
+# ---------- HTML ----------
+def _esc(x):
+    return html.escape(str(x))
+
+
+def _spark(values, color):
+    if not values or len(values) < 2:
+        return ""
+    lo, hi = min(values), max(values)
+    if hi == lo:
+        hi = lo + 1
+    pts = []
+    n = len(values)
+    for i, v in enumerate(values):
+        x = 4 + i * (192.0 / (n - 1))
+        y = 42 - (v - lo) / (hi - lo) * 36
+        pts.append(f"{x:.1f},{y:.1f}")
+    return (f'<svg class="spark" viewBox="0 0 200 46" preserveAspectRatio="none" aria-hidden="true">'
+            f'<polyline fill="none" stroke="{color}" width="1.6" stroke-linejoin="round" '
+            f'points="{" ".join(pts)}"/></svg>')
+
+
+def _checks_html(checks):
+    if not checks:
+        return ""
+    rows = []
+    for c in checks:
+        mark = "\u2713" if c["ok"] else "\u2717"
+        rows.append(f'<li class="{"ok" if c["ok"] else "no"}"><span class="mark">{mark}</span>'
+                    f'<span class="cl">{_esc(c["label"])}</span><span class="cd">{_esc(c["detail"])}</span></li>')
+    return '<ul class="checks">' + "".join(rows) + "</ul>"
+
+
+def _agents_html(agents):
+    if not agents:
+        return ""
+    rows = []
+    marks = {"ok": "\u2713", "warn": "!", "veto": "\u2717", "idle": "\u2013"}
+    for ag in agents:
+        st = ag.get("status", "idle")
+        rows.append(f'<li class="{st}"><span class="mark">{marks.get(st, "–")}</span>'
+                    f'<span class="an">{_esc(ag["name"])}</span>'
+                    f'<span class="asum">{_esc(ag["summary"])}</span></li>')
+    return '<div class="team-title">SENTINEL-team</div><ul class="agents">' + "".join(rows) + "</ul>"
+
+
+def _levels_html(kind, sym, sig, extra_class="", is_open=False):
+    stop_val = sig.get("current_sl") or sig["sl"] if is_open else sig["sl"]
+    stop_lbl = "Stop nu" if is_open else "Stop loss"
+    tp1 = sig.get("tp1", sig.get("tp"))
+    tp2 = sig.get("tp2")
+    rr = sig.get("rr", 2.0)
+    rr2 = sig.get("rr_tp2")
+    rr_txt = f"1 : {rr:.0f}" + (f" / 1 : {rr2:.0f}" if rr2 else "")
+    return (f'<div class="levels {extra_class}">'
+            f'<div class="lv"><div class="k">Entry</div><div class="v">{_esc(fmt(kind, sym, sig["entry"]))}</div></div>'
+            f'<div class="lv stop"><div class="k">{stop_lbl}</div><div class="v">{_esc(fmt(kind, sym, stop_val))}</div></div>'
+            f'<div class="lv target"><div class="k">TP1</div><div class="v">{_esc(fmt(kind, sym, tp1))}</div></div>'
+            f'<div class="lv target"><div class="k">TP2</div><div class="v">{_esc(fmt(kind, sym, tp2))}</div></div>'
+            f'<div class="lv rr"><div class="k">Risk:reward</div><div class="v">{rr_txt}</div></div>'
+            f'</div>')
+
+
+def _card(a):
+    if not a.get("ok"):
+        return (f'<article class="card"><div class="chead"><div><div class="sym">{_esc(a["symbol"])} '
+                f'<span class="nm">{_esc(a.get("name", ""))}</span></div></div></div>'
+                f'<div class="badge none">GEEN DATA</div><div class="note">{_esc(a.get("error", ""))}</div></article>')
+    kind, sym = a["kind"], a["symbol"]
+    sig = a.get("signal")
+    open_sig = a.get("open_signal")
+    chg = a["change_pct"]
+    chg_cls = "up" if chg > 0 else ("down" if chg < 0 else "")
+    chg_txt = ("+" if chg > 0 else "") + f"{chg:.2f}%".replace("-", "\u2212")
+    bias = a.get("bias")
+    bias_txt = {"long": "Dagtrend: stijgend", "short": "Dagtrend: dalend"}.get(bias, "Dagtrend: onduidelijk")
+    bias_cls = {"long": "up", "short": "down"}.get(bias, "")
+    spark_color = "#2ecc71" if chg >= 0 else "#ff5c5c"
+    status = a["status"]
+    sk = a["status_kind"]
+    badge_cls = {"signal": "sig " + ("long" if sig and sig["side"] == "long" else "short"),
+                 "wait": "wait", "none": "none", "blocked": "blocked", "closed": "none",
+                 "open": "open"}.get(sk, "none")
+    regime = a.get("regime")
+
+    parts = [f'<article class="card {sk} {"is-long" if sig and sig["side"] == "long" else ("is-short" if sig else "")}">']
+    parts.append(f'<div class="chead"><div><div class="sym">{_esc(sym)} <span class="nm">{_esc(a["name"])}</span></div>'
+                 f'<div class="bias {bias_cls}">{bias_txt}'
+                 + (f' · regime: {_esc(regime.lower())}' if regime else "") + '</div></div>'
+                 f'<div class="px"><div class="price">{_esc(fmt(kind, sym, a["price"]))}</div>'
+                 f'<div class="chg {chg_cls}">{chg_txt}</div></div></div>')
+    parts.append(_spark(a.get("spark"), spark_color))
+    parts.append(f'<div class="badge {badge_cls}">{_esc(status)}</div>')
+    if sig and sig.get("quality") is not None:
+        q = sig["quality"]
+        qcls = "q-high" if q >= 80 else ("q-mid" if q >= 65 else "q-low")
+        parts.append(f'<span class="tag {qcls}">kwaliteit {q}/100</span>')
+
+    shown = sig or open_sig
+    if shown:
+        is_open = bool(open_sig and not sig)
+        parts.append(_levels_html(kind, sym, shown, is_open=is_open))
+        meta = []
+        if is_open:
+            meta.append('<span class="tag">lopend signaal</span>')
+        meta.append(f'<span class="tag type">{_esc(TYPE_LABEL.get(shown["type"], shown["type"]))}</span>')
+        meta.append(f'<span class="tag">{shown["lot"]} lot</span>')
+        meta.append(f'<span class="tag">risico ${shown["risk_usd"]:.0f} ({shown["risk_pct"]:.1f}% van ${shown["account"]:,.0f})</span>')
+        if shown.get("session"):
+            meta.append(f'<span class="tag">sessie: {_esc(shown["session"])}</span>')
+        if shown.get("tp1_hit"):
+            meta.append('<span class="tag q-high">TP1 geraakt · winstlock actief</span>')
+        parts.append('<div class="meta">' + "".join(meta) + "</div>")
+        if is_open:
+            mg = shown.get("management") or []
+            for ev in mg[-3:]:
+                parts.append(f'<div class="exp">Beheer {_esc(nl_time(ev["t"], "%d-%m %H:%M"))}: '
+                             f'<b>{_esc(ev["action"])}</b> — {_esc(ev["detail"])}</div>')
+            if not mg:
+                parts.append(f'<div class="exp">Actief beheer: {_esc(_plan_txt(shown.get("plan")))}</div>')
+        else:
+            parts.append(f'<div class="exp">Geldig tot {_esc(nl_time(shown["expires_at"]))} NL · zone '
+                         f'{_esc(fmt(kind, sym, shown["zone"]["bottom"]))} – {_esc(fmt(kind, sym, shown["zone"]["top"]))} '
+                         f'({shown["zone"]["touches"]} reacties) · {_esc(_plan_txt(shown.get("plan")))}</div>')
+        if sig and sig.get("review_warnings"):
+            for w in sig["review_warnings"]:
+                parts.append(f'<div class="exp">Let op: {_esc(w)}</div>')
+    if a.get("note"):
+        parts.append(f'<div class="note">{_esc(a["note"])}</div>')
+    elif a.get("reason") and not sig:
+        parts.append(f'<div class="reason">{_esc(a["reason"])}</div>')
+    cand = a.get("candidate")
+    if cand:
+        parts.append(_levels_html(kind, sym, cand, "dim"))
+        parts.append(f'<div class="exp">Kandidaat-setup ({_esc(TYPE_LABEL[cand["type"]])}), maar telt niet als signaal.</div>')
+    parts.append(_agents_html(a.get("agents") or []))
+    parts.append(_checks_html(a.get("checks") or []))
+    if a.get("data_note"):
+        parts.append(f'<div class="foot">{_esc(a["data_note"])}</div>')
+    parts.append("</article>")
+    return "".join(parts)
+
+
+def _signals_table(signals):
+    if not signals:
+        return '<div class="empty">Nog geen signalen. De agent plaatst pas een signaal als alle regels kloppen.</div>'
+    rows = []
+    for s in list(reversed(signals))[:15]:
+        res = s["status"]
+        cls = {"WIN": "win", "LOSS": "loss", "OPEN": "open", "EXPIRED": "exp", "BE": "be"}.get(res, "")
+        res_txt = STATUS_LABEL.get(res, res)
+        r = f'{s["r_result"]:+.2f}R' if s.get("r_result") is not None else "-"
+        stop_now = s.get("current_sl", s["sl"])
+        tp1 = s.get("tp1", s.get("tp"))
+        tp2 = s.get("tp2")
+        rows.append(
+            "<tr>"
+            f'<td>{_esc(nl_time(s["opened_at"], "%d-%m %H:%M"))}</td>'
+            f'<td class="b">{_esc(s["symbol"])}</td>'
+            f'<td>{_esc(TYPE_LABEL.get(s["type"], s["type"]))}</td>'
+            f'<td class="{s["side"]}">{SIDE_LABEL[s["side"]]}</td>'
+            f'<td>{_esc(fmt(s["kind"], s["symbol"], s["entry"]))}</td>'
+            f'<td>{_esc(fmt(s["kind"], s["symbol"], stop_now))}</td>'
+            f'<td>{_esc(fmt(s["kind"], s["symbol"], tp1))}</td>'
+            f'<td>{_esc(fmt(s["kind"], s["symbol"], tp2))}</td>'
+            f'<td>{s["lot"]}</td>'
+            f'<td>${s["risk_usd"]:.0f}</td>'
+            f'<td class="{cls}">{res_txt}</td>'
+            f'<td>{r}</td>'
+            "</tr>")
+    return ('<table><thead><tr><th>Tijd (NL)</th><th>Instrument</th><th>Stijl</th><th>Richting</th><th>Entry</th>'
+            '<th>Stop nu</th><th>TP1</th><th>TP2</th><th>Lot</th><th>Risico</th><th>Resultaat</th><th>R</th></tr></thead>'
+            "<tbody>" + "".join(rows) + "</tbody></table>")
+
+
+def build_html(result, cfg):
+    now = datetime.fromisoformat(result["generated_at"])
+    sess = result["session"]
+    today = [s for s in result["signals"]
+             if datetime.fromisoformat(s["opened_at"]).date() == now.date()]
+    st = result["stats"]
+    news_txt, news_cls = "Nieuws: kalender geladen", "ok"
+    blocked = [a for a in result["instruments"] if a.get("ok") and a.get("news", {}).get("blocked")]
+    nexts = [(a["news"]["next"]["time"], a["news"]["next"]) for a in result["instruments"]
+             if a.get("ok") and a.get("news", {}).get("next")]
+    if not result["news"]["available"]:
+        news_txt, news_cls = "Nieuws: kalender NIET beschikbaar \u2014 geen nieuwe signalen", "bad"
+    elif blocked:
+        nb = blocked[0]["news"]["blocked_by"]
+        news_txt, news_cls = (f"Nieuwsblokkade: {nb['currency']} {nb['title']} ({nl_time(nb['time'], '%H:%M')} NL) "
+                              f"\u2014 geen nieuwe entries", "bad")
+    elif nexts:
+        nexts.sort(key=lambda x: x[0])
+        e = nexts[0][1]
+        mins = max(0, int((datetime.fromisoformat(e["time"]) - now).total_seconds() // 60))
+        news_txt = (f"Nieuws: geen blokkade \u00b7 eerstvolgend hoog-impact: {e['currency']} {e['title']} "
+                    f"({nl_time(e['time'], '%H:%M')} NL, over {mins} min)")
+        news_cls = "warn" if mins <= 90 else "ok"
+
+    sess_pills = "".join(f'<span class="pill sess">{_esc(s)}</span>' for s in sess["active"]) or \
+        '<span class="pill">geen sessie open</span>'
+    if sess["killzone"]:
+        sess_pills += f'<span class="pill kz">Killzone: {_esc(sess["killzone"])}</span>'
+    market_pill = (f'<span class="pill {"ok" if sess["market_open"] else "bad"}">Markt: '
+                   f'{"open" if sess["market_open"] else "gesloten"}</span>')
+    if sess["weekend"]:
+        market_pill += '<span class="pill">Weekend: lagere liquiditeit op BTC</span>'
+
+    cards = "".join(_card(a) for a in result["instruments"])
+    stats = [
+        ("Signalen vandaag", str(len(today))),
+        ("Lopende signalen", str(st["open"])),
+        ("Gesloten (paper)", str(st["closed"])),
+        ("Winrate", (f'{st["win_rate"]:.0f}%' if st["win_rate"] is not None else "\u2013")),
+        ("Totaal R", f'{st["total_r"]:+.2f}R'),
+        ("Break-even", str(st.get("be", 0))),
+    ]
+    stats_html = "".join(f'<div class="stat"><div class="k">{k}</div><div class="v">{v}</div></div>' for k, v in stats)
+
+    return f"""<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="60">
+<title>Sentinel \u00b7 SENTINEL-team {now.strftime('%d-%m %H:%M')} UTC</title>
+<style>
+:root{{--bg:#080c11;--panel:#101821;--panel2:#0c131b;--line:#1d2b3a;--txt:#e7eef6;--mut:#8fa3b8;--gold:#f2b84b;--green:#2ecc71;--red:#ff5c5c;--amber:#f5a623;--blue:#5aa9ff}}
+*{{box-sizing:border-box}}
+body{{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#16202c 0,var(--bg) 60%);color:var(--txt);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}}
+.wrap{{max-width:1280px;margin:0 auto;padding:22px 20px 40px}}
+header.top{{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:14px}}
+.brand{{font-size:24px;font-weight:800;letter-spacing:.14em;color:var(--gold)}}
+.brand span{{color:var(--txt);font-weight:500;letter-spacing:.02em;font-size:13px;margin-left:10px}}
+.clock{{color:var(--mut);font-size:12.5px;text-align:right}}
+.clock b{{color:var(--txt);font-weight:600}}
+.banner{{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}}
+.pill{{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:12.5px;color:var(--mut)}}
+.pill.sess{{color:var(--txt);border-color:#2a3b4d}}
+.pill.kz{{color:#1a1205;background:var(--gold);border-color:var(--gold);font-weight:700}}
+.pill.ok{{color:var(--green);border-color:#1f4a34}}
+.pill.warn{{color:var(--amber);border-color:#4a3a17}}
+.pill.bad{{color:var(--red);border-color:#4a2222}}
+.stats{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}}
+.stat{{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}}
+.stat .k{{color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em}}
+.stat .v{{font-size:22px;font-weight:700;margin-top:2px}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}}
+.card{{background:linear-gradient(180deg,var(--panel) 0,var(--panel2) 100%);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;position:relative}}
+.card.signal.is-long{{border-color:#1f6b45;box-shadow:0 0 0 1px #1f6b4533,0 10px 30px -18px #2ecc71}}
+.card.signal.is-short{{border-color:#7a2c2c;box-shadow:0 0 0 1px #7a2c2c33,0 10px 30px -18px #ff5c5c}}
+.chead{{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}}
+.sym{{font-size:17px;font-weight:800;letter-spacing:.02em}}
+.sym .nm{{font-size:12px;font-weight:500;color:var(--mut);letter-spacing:0;margin-left:4px}}
+.bias{{font-size:12px;color:var(--mut);margin-top:2px}}
+.bias.up{{color:var(--green)}} .bias.down{{color:var(--red)}}
+.px{{text-align:right}}
+.price{{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}}
+.chg{{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}}
+.chg.up{{color:var(--green)}} .chg.down{{color:var(--red)}}
+.spark{{width:100%;height:44px;margin:8px 0 6px;display:block}}
+.badge{{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;padding:4px 10px;border-radius:8px;margin:2px 0 8px;text-transform:uppercase}}
+.badge.sig.long{{background:#113524;color:var(--green);border:1px solid #1f6b45}}
+.badge.sig.short{{background:#3a1717;color:var(--red);border:1px solid #7a2c2c}}
+.badge.wait{{background:#18222d;color:#b8c7d9}}
+.badge.none{{background:#18222d;color:var(--mut)}}
+.badge.blocked{{background:#2c1a1a;color:#ff8a8a}}
+.badge.open{{background:#12263d;color:var(--blue)}}
+.levels{{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0 8px}}
+.levels .lv.rr{{grid-column:span 4;display:flex;justify-content:space-between;align-items:center}}
+.levels .lv.rr .v{{font-size:12.5px}}
+.levels.dim{{opacity:.55}}
+.lv{{background:#0b1219;border:1px solid var(--line);border-radius:9px;padding:6px 8px}}
+.lv .k{{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}}
+.lv .v{{font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px;white-space:nowrap}}
+.lv.stop .v{{color:var(--red)}} .lv.target .v{{color:var(--green)}}
+.meta{{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}}
+.tag{{font-size:11.5px;padding:2px 8px;border-radius:6px;background:#152131;color:#b8c7d9}}
+.tag.type{{background:#2a2212;color:var(--gold);font-weight:700}}
+.tag.q-high{{background:#113524;color:var(--green)}}
+.tag.q-mid{{background:#2a2212;color:var(--gold)}}
+.tag.q-low{{background:#152131;color:var(--mut)}}
+.exp{{font-size:11.5px;color:var(--mut);margin-bottom:5px}}
+.note{{font-size:12.5px;color:#ffb3b3;background:#2a1717;border:1px solid #4a2222;border-radius:8px;padding:6px 9px;margin:6px 0}}
+.reason{{font-size:12.5px;color:#c8d5e3;background:#101a26;border:1px solid var(--line);border-radius:8px;padding:6px 9px;margin:6px 0}}
+.team-title{{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin:10px 0 4px;border-top:1px solid var(--line);padding-top:8px}}
+.agents{{list-style:none;margin:0;padding:0}}
+.agents li{{display:grid;grid-template-columns:16px 112px 1fr;gap:6px;font-size:11.5px;padding:2px 0;align-items:start}}
+.agents .mark{{font-weight:800}}
+.agents li.ok .mark{{color:var(--green)}} .agents li.veto .mark{{color:var(--red)}}
+.agents li.warn .mark{{color:var(--amber)}} .agents li.idle .mark{{color:#5f7389}}
+.agents .an{{color:#c8d5e3}} .agents li.idle .an{{color:var(--mut)}}
+.agents .asum{{color:var(--mut)}}
+.agents li.ok .asum{{color:#b8c7d9}}
+.checks{{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line);padding-top:8px}}
+.checks li{{display:grid;grid-template-columns:16px 118px 1fr;gap:6px;font-size:12px;padding:2.5px 0;align-items:start}}
+.checks .mark{{font-weight:800}}
+.checks li.ok .mark{{color:var(--green)}} .checks li.no .mark{{color:var(--red)}}
+.checks .cl{{color:#c8d5e3}} .checks li.no .cl{{color:var(--mut)}}
+.checks .cd{{color:var(--mut)}}
+.foot{{font-size:11px;color:#5f7389;margin-top:8px}}
+h2{{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:26px 0 10px;font-weight:600}}
+.tblwrap{{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}}
+table{{width:100%;border-collapse:collapse;font-size:12.5px;min-width:960px}}
+th{{text-align:left;color:var(--mut);font-weight:600;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}}
+td{{padding:8px 10px;border-bottom:1px solid #16212e;white-space:nowrap;font-variant-numeric:tabular-nums}}
+tr:last-child td{{border-bottom:none}}
+td.b{{font-weight:700}} td.long{{color:var(--green);font-weight:700}} td.short{{color:var(--red);font-weight:700}}
+td.win{{color:var(--green);font-weight:700}} td.loss{{color:var(--red);font-weight:700}} td.open{{color:var(--blue);font-weight:700}} td.exp{{color:var(--mut)}} td.be{{color:var(--amber);font-weight:700}}
+.empty{{padding:16px;color:var(--mut);font-size:13px}}
+footer{{margin-top:26px;color:#5f7389;font-size:11.5px;line-height:1.6}}
+@media(max-width:520px){{.levels{{grid-template-columns:repeat(2,1fr)}}.levels .lv.rr{{grid-column:span 2}}.checks li{{grid-template-columns:16px 100px 1fr}}.agents li{{grid-template-columns:16px 96px 1fr}}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand">SENTINEL<span>SENTINEL-team \u00b7 XAUUSD \u00b7 BTCUSD \u00b7 major forex</span></div>
+  <div class="clock">scan: <b>{now.strftime('%a %d %b %Y %H:%M')} UTC</b> \u00b7 {nl_time(result['generated_at'])} NL \u00b7 Londen {sess['london_time']} \u00b7 New York {sess['ny_time']} \u00b7 ververst elke 60 s<br><a href="/wachtwoord" style="color:var(--mut)">Wachtwoord wijzigen</a> \u00b7 <a href="/uitloggen" style="color:var(--mut)">Uitloggen</a></div>
+</header>
+<div class="banner">{sess_pills}{market_pill}<span class="pill {news_cls}">{_esc(news_txt)}</span></div>
+<div class="stats">{stats_html}</div>
+<div class="grid">{cards}</div>
+<h2>Recente signalen (paper-tracking)</h2>
+<div class="tblwrap">{_signals_table(result['signals'])}</div>
+<footer>
+Werking: de SENTINEL-orkestrator co\u00f6rdineert 5 agentrollen: Marktanalist (D1/H4/H1/M15/M5), Entry-specialist (zone, afwijzing, bevestiging, timing), Risk-manager (SL, TP1, TP2, RR, risico), Independent Reviewer (tegenargumenten, vetorecht) en Trade-manager (open posities).<br>
+De markt bepaalt de stijl (swing, intraday of scalp). Geen complete setup met kwaliteit \u2265 {int(cfg.get('min_quality_score', 65))}/100 = NO TRADE. Risk:reward TP1 1:2, TP2 1:3 \u00b7 risico {result['risk_pct']}% per trade \u00b7 nieuwsblokkade \u00b1{cfg['news']['blackout_minutes']} min.<br>
+Trade management: break-even bij +{cfg['management']['be_trigger_r']:g}R, {cfg['management']['tp1_partial_pct']}% deelwinst op TP1 ({cfg['management']['tp1_r']:g}R) met stop naar +{cfg['management']['tp1_lock_r']:g}R, daarna trailing {cfg['management']['trail_atr']:g}\u00d7ATR en structuur tot TP2 ({cfg['management']['tp2_r']:g}R). De stop gaat nooit terug.<br>
+Koersen: Yahoo Finance (goud via GC=F futures als proxy voor spot XAUUSD, forex via Yahoo), BTC via Binance. Nieuws: {_esc(result['news']['source'])}. Educatief. Geen financieel advies. Resultaten zijn papieren signalen, geen uitgevoerde trades.
+</footer>
+</div>
+</body>
+</html>
+"""

@@ -1,0 +1,272 @@
+"""Sentinel - startpunt. Commando's: scan, watch."""
+import argparse
+import json
+import os
+import shutil
+import sys
+import time
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+from . import data as data_mod
+from . import engine
+from . import news as news_mod
+from . import report
+from . import risk as risk_mod
+from . import sessions as sess_mod
+from .agents import orchestrator
+from .agents import trade_manager
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_DIR = os.path.join(ROOT, "out")
+FILES_DIR = os.path.join(ROOT, "files")
+STATE_PATH = os.environ.get("SENTINEL_STATE") or os.path.join(OUT_DIR, "state.json")
+SETUP_HOURS = {"SWING": 120, "INTRADAY": 24, "SCALP": 4}
+ENTRY_TF = {"SWING": "4H", "INTRADAY": "1H", "SCALP": "5M"}
+
+
+def load_cfg():
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")) as fh:
+        return json.load(fh)
+
+
+def load_state():
+    if os.path.exists(STATE_PATH):
+        try:
+            with open(STATE_PATH) as fh:
+                return json.load(fh)
+        except Exception:
+            pass
+    return {"signals": []}
+
+
+def save_state(state):
+    os.makedirs(os.path.dirname(STATE_PATH) or OUT_DIR, exist_ok=True)
+    state["signals"] = state["signals"][-300:]
+    with open(STATE_PATH, "w") as fh:
+        json.dump(state, fh, indent=1, ensure_ascii=False)
+
+
+def parse_at(value):
+    if not value:
+        return datetime.now(timezone.utc)
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+def update_open_signals(state, ctx_by_symbol, cfg, now):
+    """Trade Manager (Agent 5): bewaakt elke open paper-positie."""
+    for sig in state["signals"]:
+        if sig.get("status") != "OPEN":
+            continue
+        ctx = ctx_by_symbol.get(sig["symbol"])
+        if not ctx:
+            continue
+        tfn = ENTRY_TF.get(sig.get("type"), "1H")
+        candles = ctx["tf"][tfn]["candles"]
+        atr_val = ctx["tf"][tfn]["atr"]
+        trade_manager.update_signal(sig, ctx["price"], now, candles, atr_val, cfg)
+
+
+def stats_of(state):
+    closed = [s for s in state["signals"] if s["status"] in ("WIN", "LOSS", "BE", "EXPIRED")]
+    wins = sum(1 for s in closed if s["status"] == "WIN")
+    losses = sum(1 for s in closed if s["status"] == "LOSS")
+    be = sum(1 for s in closed if s["status"] == "BE")
+    expires = sum(1 for s in closed if s["status"] == "EXPIRED")
+    total_r = round(sum(s.get("r_result") or 0 for s in closed), 2)
+    decided = wins + losses
+    return {
+        "closed": len(closed), "wins": wins, "losses": losses, "be": be, "expired": expires,
+        "win_rate": round(100.0 * wins / decided, 1) if decided else None,
+        "total_r": total_r,
+        "avg_r": round(total_r / len(closed), 2) if closed else None,
+        "open": sum(1 for s in state["signals"] if s["status"] == "OPEN"),
+    }
+
+
+def _notify_telegram(text):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    chat = os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat:
+        return
+    try:
+        body = json.dumps({"chat_id": chat, "text": text}).encode()
+        req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body,
+                                     headers={"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=15).read()
+    except Exception as exc:
+        print(f"[telegram] verzenden mislukt: {exc}", file=sys.stderr)
+
+
+def run_scan(cfg, now=None, notify=False, quiet=False):
+    now = now or datetime.now(timezone.utc)
+    os.makedirs(OUT_DIR, exist_ok=True)
+    account = float(cfg["account_size_usd"])
+    risk_pct = float(cfg["risk_per_trade_pct"])
+
+    cal_events, cal_src = news_mod.load_calendar(cfg)
+    cal_ok = bool(cal_events)
+    fetched = data_mod.fetch_all(cfg["instruments"])
+
+    state = load_state()
+
+    analyses = []
+    ctx_by_symbol = {}
+    for inst in cfg["instruments"]:
+        sym = inst["symbol"]
+        f = fetched[sym]
+        if not f["ok"] or not f["raw"]["1h"] or not f["raw"]["1d"]:
+            analyses.append({"symbol": sym, "name": inst["name"], "kind": inst["kind"], "ok": False,
+                             "error": f.get("error", "geen data"), "status": "GEEN DATA",
+                             "verdict": "NO TRADE", "status_kind": "none",
+                             "checks": [], "agents": [], "signal": None})
+            continue
+        ns = news_mod.news_status(cal_events, inst["currencies"], now,
+                                  int(cfg["news"]["blackout_minutes"]),
+                                  bool(cfg["news"]["strict_if_unavailable"]),
+                                  cal_src if cal_ok else "")
+        a, ctx = orchestrator.analyze_symbol(inst, f["raw"], cfg, now, ns, account, risk_pct)
+        a["ok"] = True
+        a["_ns"] = ns
+        a["_sess"] = ctx["sess"]
+        ctx_by_symbol[sym] = ctx
+        analyses.append(a)
+
+    # 1. Open posities bijwerken (Trade Manager)
+    update_open_signals(state, ctx_by_symbol, cfg, now)
+
+    # 2. Poorten en nieuwe signalen
+    new_signals = []
+    for a in analyses:
+        if not a.get("ok"):
+            continue
+        sym = a["symbol"]
+        inst = next(i for i in cfg["instruments"] if i["symbol"] == sym)
+        ns = a.pop("_ns")
+        sess = a.pop("_sess")
+        a["generated_at"] = now.isoformat()
+
+        open_sig = next((s for s in state["signals"] if s["symbol"] == sym and s["status"] == "OPEN"), None)
+        if open_sig is not None:
+            a["open_signal"] = open_sig
+
+        if a.get("signal") and a["status_kind"] == "signal":
+            sig = a["signal"]
+            today = sum(1 for s in state["signals"] if s["symbol"] == sym
+                        and datetime.fromisoformat(s["opened_at"]).date() == now.date())
+            open_risk = sum(float(s.get("risk_pct", 0)) for s in state["signals"] if s["status"] == "OPEN")
+            sizing = risk_mod.position_size(inst, sig["entry"], sig["risk"], account, risk_pct)
+            a["sizing"] = sizing
+            if open_sig is not None:
+                a["signal"] = None
+                a["status"], a["status_kind"], a["verdict"] = "LOPEND SIGNAAL", "open", "NO TRADE"
+                a["note"] = "Er loopt al een signaal op dit instrument. Geen tweede signaal."
+            elif today >= int(cfg["max_signals_per_symbol_per_day"]):
+                a["signal"] = None
+                a["status"], a["status_kind"], a["verdict"] = "DAGLIMIET BEREIKT", "blocked", "NO TRADE"
+                a["note"] = f"Maximaal {cfg['max_signals_per_symbol_per_day']} signalen per dag per instrument."
+            elif open_risk + risk_pct > float(cfg["max_total_open_risk_pct"]) + 1e-9:
+                a["signal"] = None
+                a["status"], a["status_kind"], a["verdict"] = "RISICOLIMIET BEREIKT", "blocked", "NO TRADE"
+                a["note"] = (f"Totaal open risico is {open_risk:.1f}%. "
+                             f"Plafond is {cfg['max_total_open_risk_pct']}%.")
+            elif not sizing["ok"]:
+                a["candidate"] = sig
+                a["signal"] = None
+                a["status"], a["status_kind"], a["verdict"] = "GEEN SIGNAAL: REKENING TE KLEIN", "blocked", "NO TRADE"
+                a["note"] = (f"Bij een stop van {engine.fmt_price(sig['risk'], inst)} is minimaal "
+                             f"${sizing['min_account_usd']:,.0f} nodig voor {risk_pct}% risico met 0,01 lot.")
+            else:
+                rec = {
+                    "id": f"{sym}-{int(now.timestamp())}",
+                    "symbol": sym, "name": inst["name"], "kind": inst["kind"],
+                    "side": sig["side"], "type": sig["type"],
+                    "verdict": a["verdict"],
+                    "entry": sig["entry"], "sl": sig["sl"], "tp": sig["tp1"],
+                    "tp1": sig["tp1"], "tp2": sig["tp2"],
+                    "risk": sig["risk"], "rr": sig["rr"], "rr_tp2": sig.get("rr_tp2"),
+                    "quality": sig.get("quality"),
+                    "current_sl": sig["sl"], "tp1_hit": False, "management": [],
+                    "plan": sig.get("plan"), "review_warnings": sig.get("review_warnings", []),
+                    "lot": sizing["lots"], "risk_usd": sizing["risk_usd"],
+                    "risk_pct": risk_pct, "account": account,
+                    "opened_at": now.isoformat(),
+                    "expires_at": (now + timedelta(hours=SETUP_HOURS[sig["type"]])).isoformat(),
+                    "status": "OPEN", "close_price": None, "closed_at": None, "r_result": None,
+                    "patterns": sig["patterns"],
+                    "zone": {"top": sig["zone"]["top"], "bottom": sig["zone"]["bottom"],
+                             "touches": sig["zone"]["touches"]},
+                    "fib_confluence": sig.get("fib_confluence"),
+                    "session": ", ".join(sess["active"]) or "geen",
+                    "killzone": sess["killzone"],
+                    "news_next": ns["next"]["time"].isoformat() if ns.get("next") else None,
+                }
+                state["signals"].append(rec)
+                new_signals.append(rec)
+                a["signal"] = rec
+
+    stats = stats_of(state)
+    save_state(state)
+
+    result = {
+        "generated_at": now.isoformat(),
+        "session": sess_mod.session_info(now, "forex"),
+        "news": {"source": cal_src, "available": cal_ok},
+        "account": account, "risk_pct": risk_pct,
+        "instruments": analyses, "signals": state["signals"], "stats": stats,
+        "new_signals": [s["id"] for s in new_signals],
+    }
+    with open(os.path.join(OUT_DIR, "latest.json"), "w") as fh:
+        json.dump(result, fh, indent=1, ensure_ascii=False, default=str)
+
+    md = report.build_markdown(result, cfg)
+    with open(os.path.join(OUT_DIR, "signalen.md"), "w") as fh:
+        fh.write(md)
+    html = report.build_html(result, cfg)
+    with open(os.path.join(OUT_DIR, "dashboard.html"), "w") as fh:
+        fh.write(html)
+
+    # kopieen voor de chat (files/ is zichtbaar voor de gebruiker)
+    os.makedirs(FILES_DIR, exist_ok=True)
+    shutil.copyfile(os.path.join(OUT_DIR, "dashboard.html"), os.path.join(FILES_DIR, "signalen-dashboard.html"))
+    shutil.copyfile(os.path.join(OUT_DIR, "signalen.md"), os.path.join(FILES_DIR, "signalen.md"))
+
+    if notify and new_signals:
+        lines = []
+        for s in new_signals:
+            lines.append(f"SIGNAAL {s['symbol']} {s.get('verdict', s['side'].upper())} ({s['type']}) | "
+                         f"entry {s['entry']:.5g} | SL {s['sl']:.5g} | TP1 {s['tp1']:.5g} | "
+                         f"TP2 {s['tp2']:.5g} | kwaliteit {s.get('quality')}/100 | "
+                         f"{s['lot']} lot | risico ${s['risk_usd']}")
+        _notify_telegram("\n".join(lines))
+
+    if not quiet:
+        print(report.build_console(result))
+    return result
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="sentinel", description="Sentinel handelsagent")
+    sub = parser.add_subparsers(dest="cmd")
+    sc = sub.add_parser("scan", help="eenmalige scan en signaalcheck")
+    sc.add_argument("--at", help="tijdstip in UTC, bv. 2026-12-17T08:30:00Z (replay)")
+    sc.add_argument("--notify", action="store_true", help="nieuwe signalen naar Telegram sturen")
+    wa = sub.add_parser("watch", help="blijf scannen, bv. elke 5 minuten")
+    wa.add_argument("--interval", type=int, default=300, help="seconden tussen scans")
+    wa.add_argument("--notify", action="store_true")
+    args = parser.parse_args(argv)
+    cfg = load_cfg()
+    if args.cmd == "watch":
+        while True:
+            try:
+                run_scan(cfg, notify=args.notify)
+            except Exception as exc:
+                print(f"[watch] fout: {exc}", file=sys.stderr)
+            time.sleep(max(30, args.interval))
+        return 0
+    run_scan(cfg, now=parse_at(getattr(args, "at", None)), notify=getattr(args, "notify", False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

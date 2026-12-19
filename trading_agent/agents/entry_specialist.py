@@ -1,0 +1,178 @@
+"""Agent 2 - Entry Specialist: entryzones, prijsactie, bevestiging en timing.
+
+De markt bepaalt de handelsstijl: elke stijl (swing, intraday, scalp) wordt
+onafhankelijk onderzocht. Alleen een complete setup met voldoende kwaliteit
+komt door. Geen setup = geen signaal.
+"""
+from .. import engine
+from .. import indicators as ind
+from .. import sessions as sess_mod
+
+NAME = "Entry-specialist"
+ROLE = "Entryzones, prijsactie, bevestiging, timing"
+
+STYLES = [
+    {"type": "SWING", "trend_tf": "1D", "zone_tf": "1D", "entry_tf": "4H",
+     "need": None, "expiry_hours": 120, "align": ["4H"]},
+    {"type": "INTRADAY", "trend_tf": "1D", "zone_tf": "4H", "entry_tf": "1H",
+     "need": "london_ny", "expiry_hours": 24, "align": ["4H"]},
+    {"type": "SCALP", "trend_tf": "4H", "zone_tf": "15M", "entry_tf": "5M",
+     "need": "killzone", "expiry_hours": 4, "align": ["1H", "1D"]},
+]
+STYLE_LABEL = {"SWING": "Swing", "INTRADAY": "Intraday", "SCALP": "Scalp"}
+TF_LABEL = {"1D": "daily", "4H": "4H", "1H": "1H", "15M": "15 min", "5M": "5 min"}
+RANKS = {"no_touch": 1, "no_rejection": 2, "no_confirm": 3, "invalidated": 3, "stale": 4}
+
+
+def style_of(type_name):
+    for s in STYLES:
+        if s["type"] == type_name:
+            return s
+    return None
+
+
+def evaluate(ctx, style, cfg):
+    inst = ctx["inst"]
+    tf = ctx["tf"]
+    trends = ctx["trends"]
+    now = ctx["now"]
+    sess = ctx["sess"]
+    price = ctx["price"]
+
+    res = {"type": style["type"], "entry_tf": style["entry_tf"], "ok": False, "side": None,
+           "stage": None, "rank": 0, "quality": 0, "quality_parts": [], "reason": "",
+           "checks": [], "signal": None, "zone": None}
+    checks = res["checks"]
+
+    tdir, tdetail = trends[style["trend_tf"]]
+    checks.append({"label": f"Trend {TF_LABEL[style['trend_tf']]}", "ok": tdir is not None,
+                   "detail": (("stijgend" if tdir == "up" else "dalend") + ": " if tdir else "onduidelijk: ") + tdetail})
+
+    if style["need"]:
+        ok, detail = sess_mod.session_allows(style["need"], sess, inst["kind"], now)
+        label = "Killzone (London/NY open)" if style["need"] == "killzone" else "Sessie (Londen of New York)"
+        checks.append({"label": label, "ok": ok, "detail": detail})
+        if not ok:
+            res.update(stage="session", rank=-1, reason=detail)
+            return res
+
+    if tdir is None:
+        res.update(stage="trend", rank=-1, reason="Geen duidelijke trend op " + TF_LABEL[style["trend_tf"]])
+        return res
+
+    if len(tf[style["entry_tf"]]["candles"]) < 20:
+        checks.append({"label": f"Data {TF_LABEL[style['entry_tf']]}", "ok": False,
+                       "detail": "te weinig candles op " + TF_LABEL[style["entry_tf"]]})
+        res.update(stage="data", rank=-1, reason=f"Data op {TF_LABEL[style['entry_tf']]} ontbreekt")
+        return res
+
+    side = "long" if tdir == "up" else "short"
+    res["side"] = side
+
+    zone = ind.pick_zone(ctx["zones"][style["zone_tf"]], side, price)
+    ztf = TF_LABEL[style["zone_tf"]]
+    if zone is None:
+        checks.append({"label": f"Zone {ztf}", "ok": False,
+                       "detail": ("geen " + ztf + " zone boven de prijs") if side == "short"
+                       else ("geen " + ztf + " zone onder de prijs")})
+        res.update(stage="zone", rank=0, reason="Geen " + ztf + " zone gevonden")
+        return res
+    res["zone"] = zone
+    w = zone["top"] - zone["bottom"]
+    dist = max(0.0, zone["bottom"] - price) if side == "short" else max(0.0, price - zone["top"])
+
+    fib = ind.fib_zone(tf[style["zone_tf"]]["candles"], side)
+    fib_ok = bool(fib and fib[0] <= zone["top"] + 0.5 * w and fib[1] >= zone["bottom"] - 0.5 * w)
+    zone_detail = (f"{engine.fmt_price(zone['bottom'], inst)} – {engine.fmt_price(zone['top'], inst)} "
+                   f"({zone['touches']} reacties)")
+    if fib:
+        zone_detail += (f"; Fibonacci 50-61,8% = {engine.fmt_price(fib[0], inst)} – "
+                        f"{engine.fmt_price(fib[1], inst)}")
+        zone_detail += " (confluentie)" if fib_ok else " (geen overlap)"
+    else:
+        zone_detail += "; geen duidelijke Fibonacci-leg"
+    checks.append({"label": f"Zone {ztf}", "ok": True, "detail": zone_detail})
+    checks.append({"label": f"Prijs bij zone ({TF_LABEL[style['entry_tf']]} entry)",
+                   "ok": dist == 0,
+                   "detail": (f"prijs is {engine.fmt_price(dist, inst)} van de zone verwijderd"
+                              if dist > 0 else "prijs zit in de zone")})
+
+    etf = TF_LABEL[style["entry_tf"]]
+    det = engine.detect_entry(tf[style["entry_tf"]]["candles"], zone, side,
+                              tf[style["entry_tf"]]["atr"],
+                              lookback=int(inst["lookback"].get(style["entry_tf"], 10)))
+    rej = det.get("rejection")
+    checks.append({"label": f"Afwijzing {etf}", "ok": rej is not None,
+                   "detail": (", ".join(det["patterns"]) + (" in de zone" if rej else "")) if rej
+                   else ("candle in de zone, maar geen patroon"
+                         if det["stage"] in ("no_rejection", "no_confirm")
+                         else "nog geen candle die de zone raakt")})
+    conf = det.get("confirm")
+    if conf:
+        conf_detail = f"close {engine.fmt_price(conf['c'], inst)}"
+    else:
+        conf_detail = ("wacht op close " + ("onder de low" if side == "short" else "boven de high")
+                       + " van de afwijzingscandle")
+    checks.append({"label": f"Bevestiging {etf}", "ok": conf is not None, "detail": conf_detail})
+
+    if not det["ok"]:
+        stage = det["stage"]
+        res.update(stage=stage, rank=RANKS.get(stage, 0), reason=det["detail"])
+        return res
+
+    sig = det["signal"]
+    sig["confirm_tf"] = style["entry_tf"]
+    sig["type"] = style["type"]
+    sig["fib_confluence"] = fib_ok
+    checks.append({"label": "Stop voorbij de zone", "ok": True,
+                   "detail": f"stop {engine.fmt_price(sig['sl'], inst)} "
+                             f"(buffer {engine.fmt_price(sig['buffer'], inst)})"})
+
+    # ---------- kwaliteitsscore (0-100) ----------
+    q = 50
+    parts = [("Setup compleet: afwijzing + bevestiging in de zone", 50)]
+
+    def add(label, pts):
+        nonlocal q
+        q += pts
+        parts.append((label, pts))
+
+    for atf in style["align"]:
+        d = trends[atf][0] if atf in trends else None
+        if d is not None and d == tdir:
+            pts = 10 if style["type"] != "SCALP" or atf == "1H" else 5
+            add(f"Trend {TF_LABEL[atf]} bevestigt de richting", pts)
+        elif d is not None and d != tdir:
+            add(f"Trend {TF_LABEL[atf]} loopt tegengesteld", -10)
+    if fib_ok:
+        add("Fibonacci-confluentie (50-61,8%)", 10)
+    if zone["touches"] >= 3:
+        add("Zone met 3 of meer reacties", 5)
+    if len(sig["patterns"]) >= 2:
+        add("Sterk afwijkingspatroon", 5)
+    if style["need"]:
+        add("Actieve sessie/killzone", 5)
+
+    confirm_c = det["confirm"]["c"]
+    risk_ref = abs(confirm_c - sig["sl"])
+    chase = abs(sig["entry"] - confirm_c)
+    if risk_ref > 0 and chase > 0:
+        pen = round(min(80.0, chase / risk_ref * 100.0) * 0.10, 1)  # max ~8 punten bij najagen
+        if pen > 0:
+            add("Prijs is al deels weggelopen van de zone", -pen)
+
+    sig["quality"] = max(0, min(100, int(round(q))))
+    sig["quality_parts"] = parts
+    checks.append({"label": "Kwaliteitsscore", "ok": sig["quality"] >= int(cfg.get("min_quality_score", 65)),
+                   "detail": f"{sig['quality']}/100 (drempel {int(cfg.get('min_quality_score', 65))})"})
+    res.update(ok=True, stage="ok", rank=5, signal=sig, quality=sig["quality"],
+               quality_parts=parts,
+               reason=f"Setup compleet: {side.upper()} volgens {STYLE_LABEL[style['type']].lower()}, "
+                      f"kwaliteit {sig['quality']}/100")
+    return res
+
+
+def best_idea(ideas):
+    """Beste idee voor de wacht-uitleg: verst gevorderd, dan swing > intraday > scalp."""
+    order = {"SWING": 2, "INTRADAY": 1, "SCALP": 0}
+    return max(ideas, key=lambda i: (i["rank"], order.get(i["type"], 0)))

@@ -1,0 +1,142 @@
+"""Agent 4 - Independent Reviewer: zoekt fouten, tegenargumenten en bezwaren.
+
+Deze agent heeft vetorecht. Ook als alle andere agents positief zijn, kan de
+Reviewer een signaal tegenhouden. Vier keer BUY en één fundamenteel risico
+leidt dus nooit automatisch tot BUY.
+"""
+from datetime import datetime
+
+NAME = "Independent Reviewer"
+ROLE = "Controle, tegenargumenten, vetorecht"
+
+
+def review(ctx, idea, risk, news_info, cfg):
+    inst = ctx["inst"]
+    style = idea["type"]
+    sig = idea["signal"]
+    side = sig["side"]
+    entry = sig["entry"]
+    price = ctx["price"]
+    now = ctx["now"]
+    sess = ctx["sess"]
+    trends = ctx["trends"]
+    cfg_rev = cfg.get("reviewer", {})
+    mgmt = cfg["management"]
+
+    objections = []
+    warnings = []
+
+    # 1. Hoog-impact nieuws
+    if news_info.get("blocked"):
+        e = news_info.get("blocked_by")
+        if e:
+            objections.append(f"Hoog-impact nieuws: {e['currency']} {e['title']} binnen "
+                              f"±{int(cfg['news']['blackout_minutes'])} min")
+        else:
+            objections.append("Nieuws-kalender niet beschikbaar: geen nieuwe entries (strikte modus)")
+
+    # 2. Datakwaliteit: is de laatste gesloten candle van de entry-timeframe vers?
+    entry_tf = idea["entry_tf"]
+    last_t = ctx["tf"][entry_tf]["last_t"]
+    stale_limits = cfg_rev.get("stale_minutes", {"5M": 45, "15M": 120, "1H": 360, "4H": 720, "1D": 5760})
+    limit_min = stale_limits.get(entry_tf, 240)
+    if last_t is None:
+        objections.append(f"Geen gesloten candles op {entry_tf}")
+    else:
+        age_min = (now - last_t).total_seconds() / 60.0
+        if age_min > limit_min:
+            objections.append(f"Marktdata op {entry_tf} is verouderd ({age_min:.0f} min oud, "
+                              f"max {limit_min} min)")
+        if age_min < 0:
+            objections.append(f"Tijdstempel van data op {entry_tf} ligt in de toekomst")
+
+    # 3. Rekenkundige controle op prijzen, stop, targets en risico
+    if not risk["ok"]:
+        failed = [c["label"] for c in risk["checks"] if not c["ok"]]
+        objections.append("Risk-manager keurt af: " + "; ".join(failed))
+    if risk["rr"] < float(cfg.get("min_rr", 2.0)) - 1e-9:
+        objections.append(f"Risk:reward {risk['rr']:.2f} is lager dan 1:{float(cfg.get('min_rr', 2.0)):g}")
+    sl = sig["sl"]
+    tp1, tp2 = risk["tp1"], risk["tp2"]
+    if side == "long" and not (sl < entry < tp1 < tp2):
+        objections.append("Prijsniveaus kloppen niet: verwacht stop < entry < TP1 < TP2")
+    if side == "short" and not (sl > entry > tp1 > tp2):
+        objections.append("Prijsniveaus kloppen niet: verwacht stop > entry > TP1 > TP2")
+    if sig["risk"] <= 0:
+        objections.append("Stopafstand is nul of negatief")
+    if price and entry:
+        if side == "long" and price >= tp1:
+            objections.append("Prijs staat al op of voorbij TP1: te laat voor entry")
+        if side == "short" and price <= tp1:
+            objections.append("Prijs staat al op of voorbij TP1: te laat voor entry")
+
+    # 4. Trendconflict met de dagtrend (voor intraday en scalp)
+    d1 = trends["1D"][0]
+    if style in ("SCALP", "INTRADAY") and d1 is not None:
+        if (side == "long" and d1 == "down") or (side == "short" and d1 == "up"):
+            objections.append(f"Richting ({side}) gaat tegen de dagtrend in ({'stijgend' if d1 == 'up' else 'dalend'})")
+
+    # 5. Overextensie: prijs te ver van het 20-EMA op de entry-timeframe
+    tf_entry = ctx["tf"][entry_tf]
+    ema20, atr_e = tf_entry.get("ema20"), tf_entry.get("atr")
+    if ema20 and atr_e and atr_e > 0:
+        dist_atr = abs(entry - ema20) / atr_e
+        maxd = float(cfg_rev.get("max_ema_atr", 3.0))
+        in_move_dir = (side == "long" and entry > ema20) or (side == "short" and entry < ema20)
+        if in_move_dir and dist_atr > maxd:
+            objections.append(f"Prijs is te ver uitgerekt: {dist_atr:.1f}×ATR van het 20-EMA "
+                              f"(max {maxd:g}×)")
+        elif dist_atr > maxd:
+            warnings.append(f"Prijs ligt {dist_atr:.1f}×ATR van het 20-EMA")
+
+    # 6. Sessie en marktstatus
+    if not sess["market_open"]:
+        objections.append("Markt is gesloten")
+    if style == "SCALP" and not sess["killzone"]:
+        objections.append("Buiten de killzone: geen scalp")
+    if style == "INTRADAY" and not sess["london_ny"]:
+        objections.append("Buiten de sessies Londen/New York: geen intraday")
+    if inst["kind"] == "crypto" and sess["weekend"] and style != "SWING":
+        objections.append("Weekend: lagere liquiditeit op crypto, alleen swing toegestaan")
+    if inst["kind"] != "crypto" and sess["weekend"]:
+        objections.append("Weekend: forex en goud zijn gesloten")
+
+    # 7. Kwaliteitsdrempel
+    min_q = int(cfg.get("min_quality_score", 65))
+    if idea["quality"] < min_q:
+        objections.append(f"Kwaliteitsscore {idea['quality']} ligt onder de drempel {min_q}")
+
+    # 8. Beheerplan aanwezig en logisch
+    if mgmt["tp1_r"] < float(cfg.get("min_rr", 2.0)) - 1e-9:
+        objections.append("TP1 ligt onder 1:2 risk:reward")
+    if not (0 < mgmt["be_trigger_r"] <= mgmt["tp1_r"]):
+        objections.append("Break-even niveau ligt niet tussen 0R en TP1")
+
+    # 9. Aanvullende waarschuwingen (geen veto)
+    nxt = news_info.get("next")
+    if nxt is not None:
+        try:
+            mins = (nxt["time"] - now).total_seconds() / 60.0
+            if 0 < mins <= 90:
+                warnings.append(f"Hoog-impact nieuws over {int(mins)} min: {nxt['currency']} {nxt['title']}")
+        except Exception:
+            pass
+    if sig["quality_parts"]:
+        negatives = [lbl for lbl, pts in sig["quality_parts"] if pts < 0]
+        if negatives:
+            warnings.append("Let op: " + "; ".join(negatives))
+
+    verdict = "VETO" if objections else "APPROVE"
+    if verdict == "APPROVE":
+        summary = "Akkoord: geen bezwaren" + (f"; let op: {warnings[0]}" if warnings else "")
+    else:
+        summary = "Afgewezen: " + "; ".join(objections)
+
+    return {
+        "name": NAME, "role": ROLE,
+        "status": "ok" if verdict == "APPROVE" else "veto",
+        "verdict": verdict,
+        "objections": objections,
+        "warnings": warnings,
+        "summary": summary,
+    }

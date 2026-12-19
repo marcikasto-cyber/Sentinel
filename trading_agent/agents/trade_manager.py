@@ -1,0 +1,207 @@
+"""Agent 5 - Trade Manager: bewaakt open posities en verplaatst de stop-loss.
+
+Beschermingsniveaus zijn adaptief (geen vaste pips), op basis van R, ATR en
+marktstructuur:
+  1. Break-even: bij +1,0R winst gaat de stop naar de entry.
+  2. Structuurbeveiliging: vanaf +0,5R mag de stop naar de laatste swingbodem
+     of -top plus 0,5×ATR buffer, maar alleen als dat winst vastlegt.
+  3. TP1 op 2R: 50% deelwinst en de stop naar entry +0,5R.
+  4. Trailing na TP1: stop volgt prijs en structuur met 1,5×ATR afstand,
+     op weg naar TP2 op 3R.
+De stop gaat nooit terug. Rekenkundige uitvoering zit in code.
+"""
+from datetime import datetime
+
+from .. import indicators as ind
+
+NAME = "Trade-manager"
+ROLE = "Open posities, break-even, winstbescherming, trailing"
+
+DEFAULT_PLAN = {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5,
+}
+
+
+def plan_text(plan=None):
+    p = dict(DEFAULT_PLAN)
+    p.update(plan or {})
+    return (f"Break-even bij +{p['be_trigger_r']:g}R · {p['tp1_partial_pct']}% deelwinst op TP1 "
+            f"({p['tp1_r']:g}R) met stop naar +{p['tp1_lock_r']:g}R · daarna trailing "
+            f"{p['trail_atr']:g}×ATR tot TP2 ({p['tp2_r']:g}R)")
+
+
+def r_multiple(sig, price):
+    risk = sig["risk"]
+    if not risk:
+        return 0.0
+    return (price - sig["entry"]) / risk if sig["side"] == "long" else (sig["entry"] - price) / risk
+
+
+def _log(sig, now, action, detail):
+    sig.setdefault("management", []).append({
+        "t": now.isoformat(), "action": action, "detail": detail, "sl": sig.get("current_sl"),
+    })
+
+
+def _swing_level(candles, side, atr_val, buffer_atr):
+    highs, lows = ind.find_swings(candles, 2)
+    if side == "long" and lows:
+        return lows[-1]["price"] - buffer_atr * atr_val
+    if side == "short" and highs:
+        return highs[-1]["price"] + buffer_atr * atr_val
+    return None
+
+
+def _exit(sig, price, now, reason, plan):
+    side = sig["side"]
+    r_exit = r_multiple(sig, price)
+    part = float(plan.get("tp1_partial_pct", 50)) / 100.0
+    tp1_r = float(plan.get("tp1_r", 2.0))
+    if sig.get("tp1_hit"):
+        realized = part * tp1_r + (1.0 - part) * r_exit
+        label = f"deelwinst op TP1 + rest op {price:.6g} ({r_exit:+.2f}R)"
+    else:
+        realized = r_exit
+        label = f"op {price:.6g} ({r_exit:+.2f}R)"
+
+    if reason == "tp2":
+        status = "WIN"
+        exit_note = "TP2 geraakt"
+    elif reason == "sl":
+        if realized > 0.05:
+            status = "WIN"
+            exit_note = "Stop geraakt met winstbescherming"
+        elif realized < -0.05:
+            status = "LOSS"
+            exit_note = "Stop geraakt"
+        else:
+            status = "BE"
+            exit_note = "Break-even stop geraakt"
+    else:
+        status = "EXPIRED"
+        exit_note = "Tijd verstreken"
+
+    sig["status"] = status
+    sig["close_price"] = price
+    sig["closed_at"] = now.isoformat()
+    sig["r_result"] = round(realized, 2)
+    sig["exit_reason"] = exit_note
+    _log(sig, now, "Gesloten: " + exit_note, f"Resultaat {realized:+.2f}R — {label}")
+    return sig
+
+
+def update_signal(sig, price, now, candles, atr_val, cfg=None):
+    """Werkt een open paper-signaal bij met de Trade Manager-regels."""
+    if sig.get("status") != "OPEN":
+        return sig
+    side = sig["side"]
+    entry = sig["entry"]
+    risk = sig["risk"]
+    plan = dict(DEFAULT_PLAN)
+    plan.update(sig.get("plan") or {})
+    if cfg and cfg.get("management"):
+        for k, v in cfg["management"].items():
+            plan.setdefault(k, v)
+
+    if "tp1" not in sig:
+        sig["tp1"] = sig.get("tp", entry + plan["tp1_r"] * risk if side == "long"
+                             else entry - plan["tp1_r"] * risk)
+    if "tp2" not in sig:
+        sig["tp2"] = (entry + plan["tp2_r"] * risk if side == "long"
+                      else entry - plan["tp2_r"] * risk)
+    sig.setdefault("current_sl", sig["sl"])
+    sig.setdefault("tp1_hit", False)
+    sig.setdefault("management", [])
+
+    sl = sig["current_sl"]
+    tp1, tp2 = sig["tp1"], sig["tp2"]
+
+    # 1. Uitstappen: beschermende stop of TP2
+    if side == "long":
+        if price <= sl:
+            return _exit(sig, sl, now, "sl", plan)
+        if price >= tp2:
+            return _exit(sig, tp2, now, "tp2", plan)
+    else:
+        if price >= sl:
+            return _exit(sig, sl, now, "sl", plan)
+        if price <= tp2:
+            return _exit(sig, tp2, now, "tp2", plan)
+
+    # 2. Deelwinst op TP1 + winstlock
+    hit_tp1 = price >= tp1 if side == "long" else price <= tp1
+    if not sig["tp1_hit"] and hit_tp1:
+        sig["tp1_hit"] = True
+        sig["tp1_at"] = now.isoformat()
+        lock = (entry + plan["tp1_lock_r"] * risk if side == "long"
+                else entry - plan["tp1_lock_r"] * risk)
+        if (side == "long" and lock > sl) or (side == "short" and lock < sl):
+            sig["current_sl"] = lock
+            sl = lock
+        _log(sig, now, "Deelwinst op TP1",
+             f"{plan['tp1_partial_pct']}% verkocht op TP1 ({plan['tp1_r']:g}R); stop naar "
+             f"winstlock +{plan['tp1_lock_r']:g}R ({lock:.6g})")
+
+    r_now = r_multiple(sig, price)
+
+    # 3. Bescherming vóór TP1: break-even en structuur
+    if not sig["tp1_hit"]:
+        if r_now >= plan["be_trigger_r"]:
+            be = entry
+            if (side == "long" and be > sl) or (side == "short" and be < sl):
+                sig["current_sl"] = be
+                sl = be
+                _log(sig, now, "Break-even",
+                     f"Winst {r_now:+.2f}R ≥ {plan['be_trigger_r']:g}R; stop naar entry {be:.6g}")
+        if r_now >= plan["structure_trigger_r"] and candles and atr_val:
+            lvl = _swing_level(candles, side, atr_val, plan["swing_buffer_atr"])
+            if lvl is not None:
+                if side == "long" and entry < lvl < price - 0.25 * atr_val and lvl > sl:
+                    sig["current_sl"] = lvl
+                    sl = lvl
+                    _log(sig, now, "Structuurbeveiliging",
+                         f"Stop naar laatste swingbodem {lvl:.6g} "
+                         f"({plan['swing_buffer_atr']:g}×ATR buffer)")
+                elif side == "short" and price + 0.25 * atr_val < lvl < entry and lvl < sl:
+                    sig["current_sl"] = lvl
+                    sl = lvl
+                    _log(sig, now, "Structuurbeveiliging",
+                         f"Stop naar laatste swingtop {lvl:.6g} "
+                         f"({plan['swing_buffer_atr']:g}×ATR buffer)")
+
+    # 4. Trailing na TP1: ATR en structuur, nooit omlaag
+    if sig["tp1_hit"] and candles and atr_val:
+        cands = []
+        if side == "long":
+            cands.append(price - plan["trail_atr"] * atr_val)
+        else:
+            cands.append(price + plan["trail_atr"] * atr_val)
+        lvl = _swing_level(candles, side, atr_val, plan["swing_buffer_atr"])
+        if lvl is not None:
+            cands.append(lvl)
+        new_sl = sl
+        for c in cands:
+            if side == "long" and price - 0.5 * atr_val > c > new_sl:
+                new_sl = c
+            if side == "short" and price + 0.5 * atr_val < c < new_sl:
+                new_sl = c
+        if new_sl != sl:
+            sig["current_sl"] = new_sl
+            sl = new_sl
+            _log(sig, now, "Trailing",
+                 f"Stop naar {new_sl:.6g} ({plan['trail_atr']:g}×ATR / structuur, "
+                 f"prijs {price:.6g})")
+
+    # 5. Geldigheid verlopen
+    expires = datetime.fromisoformat(sig["expires_at"])
+    if now >= expires:
+        return _exit(sig, price, now, "expiry", plan)
+
+    return sig
