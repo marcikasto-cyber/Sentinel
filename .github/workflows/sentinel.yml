@@ -2,7 +2,8 @@ name: Sentinel
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # 4x per uur, op rustige minuten (niet op het hele kwartier)
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:
