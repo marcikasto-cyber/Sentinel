@@ -388,8 +388,12 @@ _AUTOSCAN_JS = r"""
   var WF = "sentinel.yml";
   var KEY = "sentinel_gh_token";
   var LAST = "sentinel_gh_last";
-  var MAXAGE = 13 * 60 * 1000;
-  var WAIT = 150 * 1000;
+  var MAXAGE = 90 * 1000;
+  var WAIT = 75 * 1000;
+  var REDAGE = 6 * 60 * 1000;
+  var REFRESH = 30 * 1000;
+  var SCROLL = "sentinel_scroll";
+  var SCROLL_T = "sentinel_scroll_t";
   var scanMs = Date.parse(b.getAttribute("data-scan") || "");
   var age = isNaN(scanMs) ? null : Math.max(0, Date.now() - scanMs);
   function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
@@ -404,7 +408,7 @@ _AUTOSCAN_JS = r"""
   function setMsg(t, err) { if (!msg) return; msg.textContent = t; msg.className = "asmsg" + (err ? " err" : ""); }
   if (ageEl && age !== null) {
     ageEl.textContent = " (scan is " + fmtAge(age) + " oud)";
-    if (age > 20 * 60 * 1000) ageEl.style.color = "var(--red)";
+    if (age > REDAGE) ageEl.style.color = "var(--red)";
     else if (age > MAXAGE) ageEl.style.color = "var(--amber)";
   }
   function refreshBtn(tok) {
@@ -446,7 +450,7 @@ _AUTOSCAN_JS = r"""
     var cur = load(KEY);
     var q = cur
       ? "Auto-scan staat aan.\n\nPlak een nieuwe sleutel om te vervangen, of laat leeg en tik OK om auto-scan uit te zetten."
-      : "Auto-scan start elke 15 minuten een nieuwe scan, zolang je deze pagina open hebt.\n\nPlak hier je fijne GitHub-sleutel (Fine-grained token) voor de repo Sentinel met het recht Actions: Read and write.";
+      : "Auto-scan start elke 2 tot 3 minuten een nieuwe scan, zolang je deze pagina open hebt.\n\nPlak hier je fijne GitHub-sleutel (Fine-grained token) voor de repo Sentinel met het recht Actions: Read and write.";
     var v = window.prompt(q, "");
     if (v === null) return;
     v = v.trim();
@@ -459,6 +463,26 @@ _AUTOSCAN_JS = r"""
     refreshBtn(v);
     startScan(v, true);
   });
+  try {
+    var sy = sessionStorage.getItem(SCROLL);
+    var st = parseInt(sessionStorage.getItem(SCROLL_T) || "0", 10);
+    if (sy !== null && Date.now() - st < 10 * 60 * 1000) {
+      var y = parseInt(sy, 10) || 0;
+      sessionStorage.removeItem(SCROLL);
+      sessionStorage.removeItem(SCROLL_T);
+      if (y > 0) {
+        window.scrollTo(0, y);
+        setTimeout(function () { window.scrollTo(0, y); }, 200);
+      }
+    }
+  } catch (e) {}
+  setTimeout(function () {
+    try {
+      sessionStorage.setItem(SCROLL, String(window.pageYOffset || document.documentElement.scrollTop || 0));
+      sessionStorage.setItem(SCROLL_T, String(Date.now()));
+    } catch (e) {}
+    location.replace(location.pathname + "?_t=" + Date.now());
+  }, REFRESH);
 })();
 """
 
@@ -517,7 +541,7 @@ def build_html(result, cfg):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="60">
+<meta http-equiv="refresh" content="90">
 <title>Sentinel \u00b7 SENTINEL-team {now.strftime('%d-%m %H:%M')} UTC</title>
 <style>
 :root{{--bg:#080c11;--panel:#101821;--panel2:#0c131b;--line:#1d2b3a;--txt:#e7eef6;--mut:#8fa3b8;--gold:#f2b84b;--green:#2ecc71;--red:#ff5c5c;--amber:#f5a623;--blue:#5aa9ff}}
@@ -644,7 +668,7 @@ footer{{margin-top:26px;color:#5f7389;font-size:11.5px;line-height:1.6}}
 <div class="wrap">
 <header class="top">
   <div class="brand">SENTINEL<span>SENTINEL-team \u00b7 XAUUSD \u00b7 BTCUSD \u00b7 major forex</span></div>
-  <div class="clock">scan: <b>{now.strftime('%a %d %b %Y %H:%M')} UTC</b> \u00b7 {nl_time(result['generated_at'])} NL \u00b7 Londen {sess['london_time']} \u00b7 New York {sess['ny_time']} \u00b7 pagina ververst elke 60 s<span id="scanage"></span><br><span class="asbar"><button class="asbtn" id="asbtn" type="button" data-scan="{_esc(result['generated_at'])}">Auto-scan</button><span class="asmsg" id="asmsg"></span></span><a href="/wachtwoord" style="color:var(--mut)">Wachtwoord wijzigen</a> \u00b7 <a href="/uitloggen" style="color:var(--mut)">Uitloggen</a></div>
+  <div class="clock">scan: <b>{now.strftime('%a %d %b %Y %H:%M')} UTC</b> \u00b7 {nl_time(result['generated_at'])} NL \u00b7 Londen {sess['london_time']} \u00b7 New York {sess['ny_time']} \u00b7 pagina ververst elke 30 s<span id="scanage"></span><br><span class="asbar"><button class="asbtn" id="asbtn" type="button" data-scan="{_esc(result['generated_at'])}">Auto-scan</button><span class="asmsg" id="asmsg"></span></span><a href="/wachtwoord" style="color:var(--mut)">Wachtwoord wijzigen</a> \u00b7 <a href="/uitloggen" style="color:var(--mut)">Uitloggen</a></div>
 </header>
 <div class="banner">{sess_pills}{market_pill}<span class="pill {news_cls}">{_esc(news_txt)}</span></div>
 {_top_signals(result['signals'])}
