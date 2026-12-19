@@ -90,16 +90,15 @@ def review(ctx, idea, risk, news_info, cfg):
             warnings.append(f"Prijs ligt {dist_atr:.1f}×ATR van het 20-EMA")
 
     # 6. Sessie en marktstatus
+    crypto_weekend = inst["kind"] == "crypto" and sess["weekend"]
     if not sess["market_open"]:
         objections.append("Markt is gesloten")
-    if style == "SCALP" and not sess["killzone"]:
+    if style == "SCALP" and not sess["killzone"] and not crypto_weekend:
         objections.append("Buiten de killzone: geen scalp")
-    if style == "INTRADAY" and not sess["active"]:
+    if style == "INTRADAY" and not sess["active"] and not crypto_weekend:
         objections.append("Buiten de sessies (Sydney, Tokio, Londen, New York): geen intraday")
-    if inst["kind"] == "crypto" and sess["weekend"] and style != "SWING":
-        objections.append("Weekend: lagere liquiditeit op crypto, alleen swing toegestaan")
     if inst["kind"] != "crypto" and sess["weekend"]:
-        objections.append("Weekend: forex en goud zijn gesloten")
+        objections.append("Weekend: forex, goud en indices zijn gesloten")
 
     # 7. Kwaliteitsdrempel
     min_q = int(cfg.get("min_quality_score", 70))

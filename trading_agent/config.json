@@ -337,6 +337,228 @@
           "max_width_pct": 0.2275
         }
       }
+    },
+    {
+      "symbol": "SP500",
+      "name": "S&P 500",
+      "biquote": "US500",
+      "yahoo": "^GSPC",
+      "kind": "index",
+      "currencies": [
+        "USD"
+      ],
+      "invert_value": false,
+      "value_per_unit_per_001lot": 0.01,
+      "data_note": "S&P 500 via biquote.io (US500); 0,01 lot ≈ $0,01 per punt (CFD, indicatief)",
+      "lookback": {
+        "4H": 8,
+        "1H": 10,
+        "15M": 16,
+        "5M": 24
+      },
+      "zones": {
+        "1D": {
+          "tol_pct": 0.5,
+          "max_width_pct": 1.8
+        },
+        "4H": {
+          "tol_pct": 0.25,
+          "max_width_pct": 0.9
+        },
+        "1H": {
+          "tol_pct": 0.16,
+          "max_width_pct": 0.58
+        },
+        "15M": {
+          "tol_pct": 0.1,
+          "max_width_pct": 0.36
+        }
+      }
+    },
+    {
+      "symbol": "NQ100",
+      "name": "Nasdaq 100",
+      "biquote": "USTEC",
+      "yahoo": "^NDX",
+      "kind": "index",
+      "currencies": [
+        "USD"
+      ],
+      "invert_value": false,
+      "value_per_unit_per_001lot": 0.01,
+      "data_note": "Nasdaq 100 via biquote.io (USTEC); 0,01 lot ≈ $0,01 per punt (CFD, indicatief)",
+      "lookback": {
+        "4H": 8,
+        "1H": 10,
+        "15M": 16,
+        "5M": 24
+      },
+      "zones": {
+        "1D": {
+          "tol_pct": 0.8,
+          "max_width_pct": 2.9
+        },
+        "4H": {
+          "tol_pct": 0.4,
+          "max_width_pct": 1.44
+        },
+        "1H": {
+          "tol_pct": 0.25,
+          "max_width_pct": 0.9
+        },
+        "15M": {
+          "tol_pct": 0.15,
+          "max_width_pct": 0.54
+        }
+      }
+    },
+    {
+      "symbol": "DJ30",
+      "name": "Dow Jones 30",
+      "biquote": "US30",
+      "yahoo": "^DJI",
+      "kind": "index",
+      "currencies": [
+        "USD"
+      ],
+      "invert_value": false,
+      "value_per_unit_per_001lot": 0.01,
+      "data_note": "Dow Jones 30 via biquote.io (US30); 0,01 lot ≈ $0,01 per punt (CFD, indicatief)",
+      "lookback": {
+        "4H": 8,
+        "1H": 10,
+        "15M": 16,
+        "5M": 24
+      },
+      "zones": {
+        "1D": {
+          "tol_pct": 0.45,
+          "max_width_pct": 1.62
+        },
+        "4H": {
+          "tol_pct": 0.23,
+          "max_width_pct": 0.83
+        },
+        "1H": {
+          "tol_pct": 0.14,
+          "max_width_pct": 0.5
+        },
+        "15M": {
+          "tol_pct": 0.09,
+          "max_width_pct": 0.32
+        }
+      }
+    },
+    {
+      "symbol": "GER40",
+      "name": "DAX 40",
+      "biquote": "DE30",
+      "yahoo": "^GDAXI",
+      "kind": "index",
+      "currencies": [
+        "EUR"
+      ],
+      "invert_value": false,
+      "value_per_unit_per_001lot": 0.01,
+      "data_note": "DAX 40 via biquote.io (DE30); 0,01 lot ≈ $0,01 per punt (CFD, indicatief)",
+      "lookback": {
+        "4H": 8,
+        "1H": 10,
+        "15M": 16,
+        "5M": 24
+      },
+      "zones": {
+        "1D": {
+          "tol_pct": 0.48,
+          "max_width_pct": 1.73
+        },
+        "4H": {
+          "tol_pct": 0.24,
+          "max_width_pct": 0.86
+        },
+        "1H": {
+          "tol_pct": 0.15,
+          "max_width_pct": 0.54
+        },
+        "15M": {
+          "tol_pct": 0.095,
+          "max_width_pct": 0.34
+        }
+      }
+    },
+    {
+      "symbol": "GBPJPY",
+      "name": "GBP/JPY",
+      "yahoo": "GBPJPY=X",
+      "kind": "forex",
+      "currencies": [
+        "GBP",
+        "JPY"
+      ],
+      "invert_value": false,
+      "value_per_unit_per_001lot": 6.18,
+      "data_note": "GBP/JPY via biquote.io; 0,01 lot = 1.000 GBP, 100 pips (1,00) ≈ $6,18 (1000 JPY ÷ USDJPY 161,8)",
+      "lookback": {
+        "4H": 8,
+        "1H": 10,
+        "15M": 16,
+        "5M": 24
+      },
+      "zones": {
+        "1D": {
+          "tol_pct": 0.45,
+          "max_width_pct": 1.6
+        },
+        "4H": {
+          "tol_pct": 0.2,
+          "max_width_pct": 0.7
+        },
+        "1H": {
+          "tol_pct": 0.12,
+          "max_width_pct": 0.42
+        },
+        "15M": {
+          "tol_pct": 0.075,
+          "max_width_pct": 0.26
+        }
+      }
+    },
+    {
+      "symbol": "EURAUD",
+      "name": "EUR/AUD",
+      "yahoo": "EURAUD=X",
+      "kind": "forex",
+      "currencies": [
+        "EUR",
+        "AUD"
+      ],
+      "invert_value": false,
+      "value_per_unit_per_001lot": 646.08,
+      "data_note": "EUR/AUD via biquote.io; 0,01 lot = 1.000 EUR, 1,00 ≈ $646 (1000 AUD × AUDUSD 0,646)",
+      "lookback": {
+        "4H": 8,
+        "1H": 10,
+        "15M": 16,
+        "5M": 24
+      },
+      "zones": {
+        "1D": {
+          "tol_pct": 0.45,
+          "max_width_pct": 1.6
+        },
+        "4H": {
+          "tol_pct": 0.2,
+          "max_width_pct": 0.7
+        },
+        "1H": {
+          "tol_pct": 0.12,
+          "max_width_pct": 0.42
+        },
+        "15M": {
+          "tol_pct": 0.075,
+          "max_width_pct": 0.26
+        }
+      }
     }
   ],
   "min_quality_score": 70,

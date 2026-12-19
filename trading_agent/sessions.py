@@ -66,7 +66,7 @@ def session_info(now, kind="forex"):
 def session_allows(needed, sess, kind, now):
     """Mag dit handelstype nu? Geeft (bool, uitleg)."""
     if kind == "crypto" and sess["weekend"]:
-        return False, "weekend: lagere liquiditeit op crypto, alleen swing toegestaan"
+        return True, "crypto handelt 24/7: ook in het weekend toegestaan"
     if needed == "london_ny":
         if sess["active"]:
             return True, "actieve sessie: " + ", ".join(sess["active"])

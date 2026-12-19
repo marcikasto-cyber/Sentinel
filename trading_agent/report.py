@@ -590,7 +590,7 @@ def build_html(result, cfg):
     market_pill = (f'<span class="pill {"ok" if sess["market_open"] else "bad"}">Markt: '
                    f'{"open" if sess["market_open"] else "gesloten"}</span>')
     if sess["weekend"]:
-        market_pill += '<span class="pill">Weekend: lagere liquiditeit op BTC</span>'
+        market_pill += '<span class="pill">Weekend: BTC handelt 24/7 (ook intraday en scalp) \u00b7 forex, goud en indices gesloten</span>'
 
     def card_key(a):
         has_sig = bool(a.get("signal") or a.get("open_signal"))
@@ -753,7 +753,7 @@ footer{{margin-top:26px;color:#5f7389;font-size:11.5px;line-height:1.6}}
 <body>
 <div class="wrap">
 <header class="top">
-  <div class="brand">SENTINEL<span>SENTINEL-team \u00b7 XAUUSD \u00b7 BTCUSD \u00b7 major forex</span></div>
+  <div class="brand">SENTINEL<span>SENTINEL-team \u00b7 XAUUSD \u00b7 BTCUSD \u00b7 forex \u00b7 indices</span></div>
   <div class="clock">scan: <b>{now.strftime('%a %d %b %Y %H:%M')} UTC</b> \u00b7 {nl_time(result['generated_at'])} NL \u00b7 {_session_clock(result['generated_at'])} \u00b7 pagina ververst elke 30 s<span id="scanage"></span><br><span class="asbar"><button class="asbtn" id="asbtn" type="button" data-scan="{_esc(result['generated_at'])}">Auto-scan</button><span class="asmsg" id="asmsg"></span></span><a href="/wachtwoord" style="color:var(--mut)">Wachtwoord wijzigen</a> \u00b7 <a href="/uitloggen" style="color:var(--mut)">Uitloggen</a></div>
 </header>
 <div class="banner">{sess_pills}{market_pill}<span class="pill {news_cls}">{_esc(news_txt)}</span></div>
@@ -767,7 +767,7 @@ Werking: de SENTINEL-orkestrator co\u00f6rdineert 5 agentrollen: Marktanalist (D
 Alle drie de stijlen worden bij elke scan onderzocht: Swing (D1-zone, 4H-entry), Intraday (4H-zone, 1H-entry, trend 1D/4H/30M) en Scalp (15M-zone, 5M-entry, bevestiging 1H/30M; alleen in een killzone). De markt bepaalt welke stijl doorkomt. Geen complete setup met kwaliteit \u2265 {int(cfg.get('min_quality_score', 70))}/100 = NO TRADE. Risk:reward TP1 1:2, TP2 1:3 \u00b7 risico {result['risk_pct']}% per trade \u00b7 nieuwsblokkade \u00b1{cfg['news']['blackout_minutes']} min.<br>
 Geen martingale, geen grid, geen averaging down: \u00e9\u00e9n positie per instrument, vaste risicogrootte per trade en de stop gaat nooit omlaag.<br>
 Trade management: break-even bij +{cfg['management']['be_trigger_r']:g}R, {cfg['management']['tp1_partial_pct']}% deelwinst op TP1 ({cfg['management']['tp1_r']:g}R) met stop naar +{cfg['management']['tp1_lock_r']:g}R, daarna trailing {cfg['management']['trail_atr']:g}\u00d7ATR en structuur tot TP2 ({cfg['management']['tp2_r']:g}R).<br>
-Koersen: biquote.io (goud als spot XAUUSD, forex en crypto), BTC via Binance; Yahoo Finance alleen als terugvaloptie. Nieuws: {_esc(result['news']['source'])}. Educatief. Geen financieel advies. Resultaten zijn papieren signalen, geen uitgevoerde trades.
+Koersen: biquote.io (goud als spot XAUUSD, forex, crypto en indices), BTC via Binance; Yahoo Finance alleen als terugvaloptie. Nieuws: {_esc(result['news']['source'])}. Educatief. Geen financieel advies. Resultaten zijn papieren signalen, geen uitgevoerde trades.
 </footer>
 </div>
 <button class="totop" id="totop" type="button" aria-label="Terug naar boven" title="Terug naar boven">&#8593;</button>
