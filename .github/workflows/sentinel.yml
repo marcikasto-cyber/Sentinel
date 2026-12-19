@@ -25,26 +25,26 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Bestanden installeren (alleen de eerste keer)
+      - name: Bestanden bijwerken uit sentinel-cloud.zip
         run: |
-          if [ ! -f trading_agent/main.py ]; then
-            if [ ! -f sentinel-cloud.zip ]; then
-              echo "FOUT: zet eerst sentinel-cloud.zip in de repo (Add file > Upload files)"
-              exit 1
-            fi
+          if [ -f sentinel-cloud.zip ]; then
             unzip -q -o sentinel-cloud.zip
-            cp -r sentinel-cloud/trading_agent sentinel-cloud/tools .
+            mkdir -p trading_agent tools
+            cp -r sentinel-cloud/trading_agent/. trading_agent/
+            cp -r sentinel-cloud/tools/. tools/
             cp sentinel-cloud/README.md sentinel-cloud/HOSTING-GRATIS.md .
             if [ -f sentinel-cloud/.gitignore ]; then
               cp sentinel-cloud/.gitignore .
             elif [ -f sentinel-cloud/gitignore ]; then
               cp sentinel-cloud/gitignore .gitignore
             fi
-            if [ ! -f trading_agent/main.py ] || [ ! -d trading_agent/agents ]; then
-              echo "FOUT: de zip mist bestanden. Upload sentinel-cloud.zip opnieuw."
-              exit 1
-            fi
-            rm -rf sentinel-cloud sentinel-cloud.zip
+            find trading_agent tools -name __pycache__ -type d -prune -exec rm -rf {} +
+            rm -rf sentinel-cloud
+            echo "Code bijgewerkt uit sentinel-cloud.zip"
+          fi
+          if [ ! -f trading_agent/main.py ] || [ ! -d trading_agent/agents ]; then
+            echo "FOUT: zet sentinel-cloud.zip in de repo (Add file > Upload files)"
+            exit 1
           fi
 
       - name: Cache marktdata
