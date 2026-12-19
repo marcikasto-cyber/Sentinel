@@ -272,6 +272,70 @@ def _card(a):
     return "".join(parts)
 
 
+def _top_signals(signals):
+    open_sigs = [s for s in signals if s.get("status") == "OPEN"]
+    closed_sigs = [s for s in signals if s.get("status") != "OPEN"]
+    parts = ['<section class="topbox">']
+    if open_sigs:
+        title = "LOPEND SIGNAAL" if len(open_sigs) == 1 else "LOPENDE SIGNALEN"
+        for s in reversed(open_sigs):
+            side = s.get("side", "long")
+            side_lbl = SIDE_LABEL.get(side, side)
+            kind, sym = s.get("kind", "forex"), s["symbol"]
+            q = s.get("quality")
+            q_html = ""
+            if q is not None:
+                qcls = "q-high" if q >= 80 else ("q-mid" if q >= 65 else "q-low")
+                q_html = f'<span class="tag {qcls}">kwaliteit {q}/100</span>'
+            r_now = s.get("r_result")
+            r_txt = f' \u00b7 nu <b>{r_now:+.2f}R</b>' if r_now is not None else ""
+            stop_now = s.get("current_sl", s["sl"])
+            tp1 = s.get("tp1", s.get("tp"))
+            tp2 = s.get("tp2")
+            last_ev = ""
+            mg = s.get("management") or []
+            if mg:
+                ev = mg[-1]
+                last_ev = (f'<div class="sig-top-ev">Laatste beheer {_esc(nl_time(ev["t"], "%d-%m %H:%M"))}: '
+                           f'<b>{_esc(ev["action"])}</b> \u2014 {_esc(ev["detail"])}</div>')
+            parts.append(
+                f'<div class="sig-top open {side}">'
+                f'<div class="sig-top-h"><span class="dot"></span>{title}</div>'
+                f'<div class="sig-top-line"><b>{_esc(sym)}</b> <span class="side {side}">{side_lbl}</span> '
+                f'<span class="tag type">{_esc(TYPE_LABEL.get(s.get("type"), s.get("type", "")))}</span> {q_html}</div>'
+                f'<div class="sig-top-levels">'
+                f'<span>Entry <b>{_esc(fmt(kind, sym, s["entry"]))}</b></span>'
+                f'<span>Stop nu <b class="neg">{_esc(fmt(kind, sym, stop_now))}</b></span>'
+                f'<span>TP1 <b class="pos">{_esc(fmt(kind, sym, tp1))}</b></span>'
+                f'<span>TP2 <b class="pos">{_esc(fmt(kind, sym, tp2))}</b></span>'
+                f'</div>'
+                f'<div class="sig-top-meta">geopend {_esc(nl_time(s["opened_at"], "%d-%m %H:%M"))} NL \u00b7 '
+                f'{s.get("lot", "-")} lot \u00b7 risico ${s.get("risk_usd", 0):.0f}{r_txt}</div>'
+                f'{last_ev}'
+                f'</div>')
+    else:
+        parts.append('<div class="sig-top none-box"><div class="sig-top-h">GEEN LOPEND SIGNAAL</div>'
+                     '<div class="sig-top-meta">De SENTINEL-team wacht op een setup die aan alle regels voldoet.</div></div>')
+    if closed_sigs:
+        recent = list(reversed(closed_sigs))[:3]
+        rows = []
+        for s in recent:
+            res = s["status"]
+            cls = {"WIN": "win", "LOSS": "loss", "EXPIRED": "exp", "BE": "be"}.get(res, "")
+            r = f'{s["r_result"]:+.2f}R' if s.get("r_result") is not None else "-"
+            rows.append(
+                f'<div class="sig-hist-row"><span class="when">{_esc(nl_time(s["opened_at"], "%d-%m %H:%M"))}</span>'
+                f'<span class="sym2">{_esc(s["symbol"])}</span>'
+                f'<span class="side {s["side"]}">{SIDE_LABEL[s["side"]]}</span>'
+                f'<span class="res {cls}">{STATUS_LABEL.get(res, res)}</span>'
+                f'<span class="rr">{r}</span></div>')
+        htitle = "LAATSTE SIGNAAL" if len(recent) == 1 else "LAATSTE SIGNALEN"
+        parts.append(f'<div class="sig-hist"><div class="sig-top-h">{htitle} <span class="sig-hist-note">(afgerond)</span></div>'
+                     + "".join(rows) + '</div>')
+    parts.append('</section>')
+    return "".join(parts)
+
+
 def _signals_table(signals):
     if not signals:
         return '<div class="empty">Nog geen signalen. De agent plaatst pas een signaal als alle regels kloppen.</div>'
@@ -337,7 +401,12 @@ def build_html(result, cfg):
     if sess["weekend"]:
         market_pill += '<span class="pill">Weekend: lagere liquiditeit op BTC</span>'
 
-    cards = "".join(_card(a) for a in result["instruments"])
+    def card_key(a):
+        has_sig = bool(a.get("signal") or a.get("open_signal"))
+        open_mkt = bool(a.get("ok")) and (a.get("kind") == "crypto" or sess["market_open"])
+        return (0 if has_sig else 1, 0 if open_mkt else (1 if a.get("ok") else 2))
+
+    cards = "".join(_card(a) for a in sorted(result["instruments"], key=card_key))
     stats = [
         ("Signalen vandaag", str(len(today))),
         ("Lopende signalen", str(st["open"])),
@@ -439,8 +508,40 @@ tr:last-child td{{border-bottom:none}}
 td.b{{font-weight:700}} td.long{{color:var(--green);font-weight:700}} td.short{{color:var(--red);font-weight:700}}
 td.win{{color:var(--green);font-weight:700}} td.loss{{color:var(--red);font-weight:700}} td.open{{color:var(--blue);font-weight:700}} td.exp{{color:var(--mut)}} td.be{{color:var(--amber);font-weight:700}}
 .empty{{padding:16px;color:var(--mut);font-size:13px}}
+.topbox{{margin-bottom:18px;display:grid;gap:10px}}
+.sig-top{{border-radius:14px;padding:12px 14px;border:1px solid var(--line);background:var(--panel)}}
+.sig-top.open.long{{border-color:#1f6b45;background:linear-gradient(180deg,#0f2a1e 0,#0c1a15 100%);box-shadow:0 0 0 1px #1f6b4533,0 10px 30px -18px #2ecc71}}
+.sig-top.open.short{{border-color:#7a2c2c;background:linear-gradient(180deg,#2e1414 0,#1b0f0f 100%);box-shadow:0 0 0 1px #7a2c2c33,0 10px 30px -18px #ff5c5c}}
+.sig-top.none-box{{background:var(--panel2)}}
+.sig-top-h{{font-size:11.5px;font-weight:800;letter-spacing:.1em;color:var(--mut);display:flex;align-items:center;gap:8px;text-transform:uppercase}}
+.sig-top.open .sig-top-h{{color:var(--txt)}}
+.sig-top-h .dot{{width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px #f2b84b22;animation:pulse 1.6s infinite}}
+@keyframes pulse{{50%{{opacity:.35}}}}
+.sig-top-line{{font-size:19px;font-weight:800;margin:6px 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}}
+.sig-top-line b{{font-size:20px;letter-spacing:.02em}}
+.sig-top-line .side{{font-size:13px;font-weight:800;padding:2px 8px;border-radius:6px}}
+.sig-top-line .side.long{{background:#113524;color:var(--green)}} .sig-top-line .side.short{{background:#3a1717;color:var(--red)}}
+.sig-top-levels{{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}}
+.sig-top-levels span{{background:#0b1219;border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}}
+.sig-top-levels b{{display:block;font-size:13.5px;color:var(--txt);font-variant-numeric:tabular-nums;letter-spacing:0;margin-top:1px;white-space:nowrap}}
+.sig-top-levels b.neg{{color:var(--red)}} .sig-top-levels b.pos{{color:var(--green)}}
+.sig-top-meta{{font-size:12px;color:var(--mut)}}
+.sig-top-meta b{{color:var(--txt)}}
+.sig-top-ev{{font-size:12px;color:var(--mut);margin-top:5px}}
+.sig-hist{{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}}
+.sig-hist-note{{text-transform:none;letter-spacing:0;font-weight:500;color:#5f7389}}
+.sig-hist-row{{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;padding:5px 0;border-top:1px solid #16212e;margin-top:4px}}
+.sig-hist-row .when{{color:var(--mut)}}
+.sig-hist-row .sym2{{font-weight:800}}
+.sig-hist-row .side{{font-weight:800;font-size:11.5px}}
+.sig-hist-row .side.long{{color:var(--green)}} .sig-hist-row .side.short{{color:var(--red)}}
+.sig-hist-row .res{{font-weight:800;font-size:11.5px;padding:1px 7px;border-radius:5px;background:#18222d}}
+.sig-hist-row .res.win{{color:var(--green)}} .sig-hist-row .res.loss{{color:var(--red)}} .sig-hist-row .res.be{{color:var(--amber)}} .sig-hist-row .res.exp{{color:var(--mut)}}
+.sig-hist-row .rr{{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}}
+.totop{{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;border:1px solid #2a3b4d;background:rgba(16,24,33,.95);color:var(--gold);font-size:22px;font-weight:800;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:60;box-shadow:0 8px 22px -8px #000;touch-action:manipulation;-webkit-tap-highlight-color:transparent}}
+.totop.show{{display:flex}}
 footer{{margin-top:26px;color:#5f7389;font-size:11.5px;line-height:1.6}}
-@media(max-width:520px){{.levels{{grid-template-columns:repeat(2,1fr)}}.levels .lv.rr{{grid-column:span 2}}.checks li{{grid-template-columns:16px 100px 1fr}}.agents li{{grid-template-columns:16px 96px 1fr}}}}
+@media(max-width:520px){{.levels{{grid-template-columns:repeat(2,1fr)}}.levels .lv.rr{{grid-column:span 2}}.sig-top-levels{{grid-template-columns:repeat(2,1fr)}}.checks li{{grid-template-columns:16px 100px 1fr}}.agents li{{grid-template-columns:16px 96px 1fr}}}}
 </style>
 </head>
 <body>
@@ -450,6 +551,7 @@ footer{{margin-top:26px;color:#5f7389;font-size:11.5px;line-height:1.6}}
   <div class="clock">scan: <b>{now.strftime('%a %d %b %Y %H:%M')} UTC</b> \u00b7 {nl_time(result['generated_at'])} NL \u00b7 Londen {sess['london_time']} \u00b7 New York {sess['ny_time']} \u00b7 ververst elke 60 s<br><a href="/wachtwoord" style="color:var(--mut)">Wachtwoord wijzigen</a> \u00b7 <a href="/uitloggen" style="color:var(--mut)">Uitloggen</a></div>
 </header>
 <div class="banner">{sess_pills}{market_pill}<span class="pill {news_cls}">{_esc(news_txt)}</span></div>
+{_top_signals(result['signals'])}
 <div class="stats">{stats_html}</div>
 <div class="grid">{cards}</div>
 <h2>Recente signalen (paper-tracking)</h2>
@@ -461,6 +563,17 @@ Trade management: break-even bij +{cfg['management']['be_trigger_r']:g}R, {cfg['
 Koersen: Yahoo Finance (goud via GC=F futures als proxy voor spot XAUUSD, forex via Yahoo), BTC via Binance. Nieuws: {_esc(result['news']['source'])}. Educatief. Geen financieel advies. Resultaten zijn papieren signalen, geen uitgevoerde trades.
 </footer>
 </div>
+<button class="totop" id="totop" type="button" aria-label="Terug naar boven" title="Terug naar boven">&#8593;</button>
+<script>
+(function(){{
+  var b = document.getElementById("totop");
+  if (!b) return;
+  function upd() {{ var y = window.pageYOffset || document.documentElement.scrollTop || 0; if (y > 260) b.classList.add("show"); else b.classList.remove("show"); }}
+  window.addEventListener("scroll", upd, {{passive: true}});
+  b.addEventListener("click", function() {{ try {{ window.scrollTo({{top: 0, behavior: "smooth"}}); }} catch (e) {{ window.scrollTo(0, 0); }} }});
+  upd();
+}})();
+</script>
 </body>
 </html>
 """
