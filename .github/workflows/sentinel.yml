@@ -1,0 +1,89 @@
+name: Sentinel
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: sentinel-pages
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bestanden installeren (alleen de eerste keer)
+        run: |
+          if [ ! -f trading_agent/main.py ]; then
+            if [ ! -f sentinel-cloud.zip ]; then
+              echo "FOUT: zet eerst sentinel-cloud.zip in de repo (Add file > Upload files)"
+              exit 1
+            fi
+            unzip -q sentinel-cloud.zip
+            cp -r sentinel-cloud/trading_agent sentinel-cloud/tools .
+            cp sentinel-cloud/README.md sentinel-cloud/HOSTING-GRATIS.md sentinel-cloud/.gitignore .
+            rm -rf sentinel-cloud sentinel-cloud.zip
+          fi
+
+      - name: Cache marktdata
+        uses: actions/cache@v4
+        with:
+          path: data_cache
+          key: sentinel-cache-${{ github.run_id }}
+          restore-keys: |
+            sentinel-cache-
+
+      - name: Scan met het SENTINEL-team
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SENTINEL_STATE: out/state.json
+        run: python -m trading_agent.main scan --notify
+
+      - name: Stand bewaren (state)
+        run: |
+          git config --global user.name "sentinel-bot"
+          git config --global user.email "sentinel-bot@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Sentinel scan $(date -u '+%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
+
+      - name: Beveiligd dashboard bouwen
+        env:
+          SENTINEL_PASSWORD: ${{ secrets.SENTINEL_PASSWORD }}
+          SENTINEL_USERNAME: ${{ secrets.SENTINEL_USERNAME }}
+        run: python tools/build_site.py
+
+      - name: Site uploaden
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: scan
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Pages instellen
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Publiceren
+        id: deployment
+        uses: actions/deploy-pages@v4
