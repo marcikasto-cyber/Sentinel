@@ -368,6 +368,101 @@ def _signals_table(signals):
             "<tbody>" + "".join(rows) + "</tbody></table>")
 
 
+_AUTOSCAN_CSS = r"""
+.asbar{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;vertical-align:middle;margin:4px 0}
+.asbtn{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--mut);font:inherit;font-size:12px;cursor:pointer;touch-action:manipulation}
+.asbtn.on{color:var(--green);border-color:#1f4a34}
+.asbtn.old{color:var(--amber);border-color:#4a3a17}
+.asmsg{font-size:11.5px;color:var(--mut)}
+.asmsg.err{color:var(--red)}
+#scanage{color:var(--mut)}
+"""
+
+_AUTOSCAN_JS = r"""
+(function(){
+  var b = document.getElementById("asbtn");
+  if (!b) return;
+  var msg = document.getElementById("asmsg");
+  var ageEl = document.getElementById("scanage");
+  var REPO = "marcikasto-cyber/Sentinel";
+  var WF = "sentinel.yml";
+  var KEY = "sentinel_gh_token";
+  var LAST = "sentinel_gh_last";
+  var MAXAGE = 13 * 60 * 1000;
+  var WAIT = 150 * 1000;
+  var scanMs = Date.parse(b.getAttribute("data-scan") || "");
+  var age = isNaN(scanMs) ? null : Math.max(0, Date.now() - scanMs);
+  function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function fmtAge(ms) {
+    var m = Math.round(ms / 60000);
+    if (m < 1) return "net";
+    if (m < 60) return m + " min";
+    var u = Math.floor(m / 60), r = m % 60;
+    return u + " u" + (r ? " " + r + " min" : "");
+  }
+  function setMsg(t, err) { if (!msg) return; msg.textContent = t; msg.className = "asmsg" + (err ? " err" : ""); }
+  if (ageEl && age !== null) {
+    ageEl.textContent = " (scan is " + fmtAge(age) + " oud)";
+    if (age > 20 * 60 * 1000) ageEl.style.color = "var(--red)";
+    else if (age > MAXAGE) ageEl.style.color = "var(--amber)";
+  }
+  function refreshBtn(tok) {
+    var old = age !== null && age > MAXAGE;
+    b.className = "asbtn " + (tok ? (old ? "old" : "on") : "");
+    b.textContent = tok ? (old ? "Auto-scan: aan (scan starten)" : "Auto-scan: aan") : "Auto-scan aanzetten";
+  }
+  function startScan(tok, manual) {
+    var last = parseInt(load(LAST) || "0", 10);
+    if (!manual && Date.now() - last < WAIT) return;
+    store(LAST, String(Date.now()));
+    setMsg("nieuwe scan gestart \u2014 over ongeveer 1 minuut staat hij er", false);
+    fetch("https://api.github.com/repos/" + REPO + "/actions/workflows/" + WF + "/dispatches", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + tok,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ref: "main"})
+    }).then(function (r) {
+      if (r.status === 204) {
+        setMsg("nieuwe scan gestart \u2014 over ongeveer 1 minuut staat hij er", false);
+      } else if (r.status === 401 || r.status === 403) {
+        setMsg("de sleutel werkt niet of mist het recht Actions: Read and write. Tik op de knop om een nieuwe in te voeren.", true);
+      } else if (r.status === 404) {
+        setMsg("repo of workflow niet gevonden. Controleer de sleutel.", true);
+      } else {
+        setMsg("starten mislukt (fout " + r.status + "). Probeer het later opnieuw.", true);
+      }
+    }).catch(function () {
+      setMsg("geen verbinding met GitHub. Probeer het opnieuw.", true);
+    });
+  }
+  var tok = load(KEY);
+  refreshBtn(tok);
+  if (tok && age !== null && age > MAXAGE) startScan(tok, false);
+  b.addEventListener("click", function () {
+    var cur = load(KEY);
+    var q = cur
+      ? "Auto-scan staat aan.\n\nPlak een nieuwe sleutel om te vervangen, of laat leeg en tik OK om auto-scan uit te zetten."
+      : "Auto-scan start elke 15 minuten een nieuwe scan, zolang je deze pagina open hebt.\n\nPlak hier je fijne GitHub-sleutel (Fine-grained token) voor de repo Sentinel met het recht Actions: Read and write.";
+    var v = window.prompt(q, "");
+    if (v === null) return;
+    v = v.trim();
+    if (!v) {
+      if (cur) { store(KEY, null); store(LAST, null); refreshBtn(""); setMsg("Auto-scan staat uit.", false); }
+      return;
+    }
+    if (!/^(github_pat_|ghp_)/.test(v)) { setMsg("Dat lijkt geen GitHub-sleutel. Hij begint met github_pat_.", true); return; }
+    store(KEY, v);
+    refreshBtn(v);
+    startScan(v, true);
+  });
+})();
+"""
+
+
 def build_html(result, cfg):
     now = datetime.fromisoformat(result["generated_at"])
     sess = result["session"]
@@ -542,13 +637,14 @@ td.win{{color:var(--green);font-weight:700}} td.loss{{color:var(--red);font-weig
 .totop.show{{display:flex}}
 footer{{margin-top:26px;color:#5f7389;font-size:11.5px;line-height:1.6}}
 @media(max-width:520px){{.levels{{grid-template-columns:repeat(2,1fr)}}.levels .lv.rr{{grid-column:span 2}}.sig-top-levels{{grid-template-columns:repeat(2,1fr)}}.checks li{{grid-template-columns:16px 100px 1fr}}.agents li{{grid-template-columns:16px 96px 1fr}}}}
+{_AUTOSCAN_CSS}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header class="top">
   <div class="brand">SENTINEL<span>SENTINEL-team \u00b7 XAUUSD \u00b7 BTCUSD \u00b7 major forex</span></div>
-  <div class="clock">scan: <b>{now.strftime('%a %d %b %Y %H:%M')} UTC</b> \u00b7 {nl_time(result['generated_at'])} NL \u00b7 Londen {sess['london_time']} \u00b7 New York {sess['ny_time']} \u00b7 ververst elke 60 s<br><a href="/wachtwoord" style="color:var(--mut)">Wachtwoord wijzigen</a> \u00b7 <a href="/uitloggen" style="color:var(--mut)">Uitloggen</a></div>
+  <div class="clock">scan: <b>{now.strftime('%a %d %b %Y %H:%M')} UTC</b> \u00b7 {nl_time(result['generated_at'])} NL \u00b7 Londen {sess['london_time']} \u00b7 New York {sess['ny_time']} \u00b7 pagina ververst elke 60 s<span id="scanage"></span><br><span class="asbar"><button class="asbtn" id="asbtn" type="button" data-scan="{_esc(result['generated_at'])}">Auto-scan</button><span class="asmsg" id="asmsg"></span></span><a href="/wachtwoord" style="color:var(--mut)">Wachtwoord wijzigen</a> \u00b7 <a href="/uitloggen" style="color:var(--mut)">Uitloggen</a></div>
 </header>
 <div class="banner">{sess_pills}{market_pill}<span class="pill {news_cls}">{_esc(news_txt)}</span></div>
 {_top_signals(result['signals'])}
@@ -574,6 +670,7 @@ Koersen: Yahoo Finance (goud via GC=F futures als proxy voor spot XAUUSD, forex 
   upd();
 }})();
 </script>
+<script>{_AUTOSCAN_JS}</script>
 </body>
 </html>
 """
