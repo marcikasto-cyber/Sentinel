@@ -31,9 +31,18 @@ jobs:
               echo "FOUT: zet eerst sentinel-cloud.zip in de repo (Add file > Upload files)"
               exit 1
             fi
-            unzip -q sentinel-cloud.zip
+            unzip -q -o sentinel-cloud.zip
             cp -r sentinel-cloud/trading_agent sentinel-cloud/tools .
-            cp sentinel-cloud/README.md sentinel-cloud/HOSTING-GRATIS.md sentinel-cloud/.gitignore .
+            cp sentinel-cloud/README.md sentinel-cloud/HOSTING-GRATIS.md .
+            if [ -f sentinel-cloud/.gitignore ]; then
+              cp sentinel-cloud/.gitignore .
+            elif [ -f sentinel-cloud/gitignore ]; then
+              cp sentinel-cloud/gitignore .gitignore
+            fi
+            if [ ! -f trading_agent/main.py ] || [ ! -d trading_agent/agents ]; then
+              echo "FOUT: de zip mist bestanden. Upload sentinel-cloud.zip opnieuw."
+              exit 1
+            fi
             rm -rf sentinel-cloud sentinel-cloud.zip
           fi
 
