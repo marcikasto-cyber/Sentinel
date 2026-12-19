@@ -86,7 +86,7 @@ button{margin-top:18px;width:100%;padding:11px 14px;border-radius:9px;border:0;b
 </style>
 </head>
 <body>
-<main>
+<main id="m" hidden>
 <h1>SENTINEL</h1>
 <p class="sub">Log in om het dashboard te openen.</p>
 <div id="msg"></div>
@@ -138,16 +138,25 @@ async function openDashboard(pw) {
 }
 const f = document.getElementById("f");
 const msg = document.getElementById("msg");
+const m = document.getElementById("m");
 function showError(t) { msg.innerHTML = '<div class="err">' + t + "</div>"; }
-(async () => {
-  document.getElementById("u").value = sessionStorage.getItem("sentinel_user") || "";
+async function trySaved() {
   const saved = sessionStorage.getItem("sentinel_pw");
   const savedUser = sessionStorage.getItem("sentinel_user");
-  if (saved && savedUser) {
-    try {
-      if (await sha256hex(savedUser) === B.user) { await openDashboard(saved); return; }
-    } catch (e) { sessionStorage.removeItem("sentinel_pw"); }
+  if (!saved || !savedUser || !window.crypto || !crypto.subtle) return false;
+  try {
+    if (await sha256hex(savedUser) !== B.user) return false;
+    await openDashboard(saved);
+    return true;
+  } catch (e) {
+    sessionStorage.removeItem("sentinel_pw");
+    return false;
   }
+}
+(async () => {
+  document.getElementById("u").value = sessionStorage.getItem("sentinel_user") || "";
+  if (await trySaved()) return;
+  m.hidden = false;
   f.addEventListener("submit", async ev => {
     ev.preventDefault();
     msg.innerHTML = "";
