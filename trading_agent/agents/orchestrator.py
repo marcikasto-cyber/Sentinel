@@ -1,9 +1,9 @@
 """SENTINEL - de orkestrator. Coördineert de vijf agentrollen tot één eindoordeel.
 
 Eindoordeel SENTINEL: BUY / SELL / NO TRADE, met onderbouwde entry, SL, TP1,
-TP2, handelsstijl en kwaliteitsscore. De markt bepaalt de stijl: alle drie de
-stijlen worden onderzocht en alleen een complete, hoogwaardige setup haalt het.
-De Independent Reviewer heeft vetorecht.
+TP2, handelsstijl en kwaliteitsscore. De markt bepaalt de stijl: alle vier de
+stijlen (swing, intraday, scalp en pip-scalp) worden onderzocht en alleen een
+complete, hoogwaardige setup haalt het. De Independent Reviewer heeft vetorecht.
 """
 from .. import engine
 from . import context
@@ -13,7 +13,7 @@ from . import reviewer
 from . import risk_manager
 from . import trade_manager
 
-STYLE_ORDER = {"SWING": 2, "INTRADAY": 1, "SCALP": 0}
+STYLE_ORDER = {"SWING": 3, "INTRADAY": 2, "PIPSCALP": 1, "SCALP": 0}
 STYLE_LABEL = entry_specialist.STYLE_LABEL
 
 
@@ -59,8 +59,9 @@ def analyze_symbol(inst, raw, cfg, now, news_info, account, risk_pct):
     }
 
     complete = [i for i in ideas if i["ok"]]
-    qualified = sorted([i for i in complete if i["quality"] >= min_q],
-                       key=lambda i: (-i["quality"], STYLE_ORDER.get(i["type"], 0)))
+    qualified = sorted([i for i in complete
+                        if i["quality"] >= int(i.get("min_quality", min_q))],
+                       key=lambda i: (-i["quality"], -STYLE_ORDER.get(i["type"], 0)))
 
     tm_idle = ("idle", "Geen open positie om te beheren.")
 
@@ -115,6 +116,10 @@ def analyze_symbol(inst, raw, cfg, now, news_info, account, risk_pct):
         sig["tp"] = risk["tp1"]          # oud veld blijft bruikbaar
         sig["rr"] = risk["rr"]
         sig["rr_tp2"] = risk["rr_tp2"]
+        for key in ("tp3", "tp4", "rr_tp3", "rr_tp4", "pip_size", "targets_pips"):
+            if risk.get(key) is not None:
+                sig[key] = risk[key]
+        sig["min_quality"] = int(idea.get("min_quality", min_q))
         sig["quality"] = idea["quality"]
         sig["quality_parts"] = idea["quality_parts"]
         sig["plan"] = risk["plan"]
@@ -169,16 +174,17 @@ def analyze_symbol(inst, raw, cfg, now, news_info, account, risk_pct):
 
     if complete:
         idea = max(complete, key=lambda i: (i["quality"], STYLE_ORDER.get(i["type"], 0)))
+        idea_min_q = int(idea.get("min_quality", min_q))
         out.update(status="NO TRADE", status_kind="none", verdict="NO TRADE")
         out["style"] = idea["type"]
         out["entry_tf"] = idea["entry_tf"]
         out["quality"] = idea["quality"]
-        out["reason"] = (f"Kwaliteitsscore {idea['quality']}/100 ligt onder de drempel {min_q}: "
+        out["reason"] = (f"Kwaliteitsscore {idea['quality']}/100 ligt onder de drempel {idea_min_q}: "
                          f"geen signaal")
         out["agents"] = _rows(
             analyst,
             ("warn", f"{STYLE_LABEL[idea['type']]}-setup compleet, maar kwaliteit "
-                     f"{idea['quality']}/100 < drempel {min_q}."),
+                     f"{idea['quality']}/100 < drempel {idea_min_q}."),
             ("idle", "Geen signaal: kwaliteit te laag."),
             ("idle", "Geen signaal om te controleren."),
             tm_idle,

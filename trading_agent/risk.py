@@ -29,3 +29,13 @@ def position_size(inst, price, stop_distance, account, risk_pct):
         "ok": units >= 1,
         "min_account_usd": round(min_account, 2),
     }
+
+
+def pip_size(inst):
+    """Pipgrootte in prijs-eenheden voor pip-scalp (forex en goud)."""
+    sym = inst.get("symbol", "")
+    if inst.get("kind") == "forex":
+        return 0.01 if sym.endswith("JPY") else 0.0001
+    if inst.get("kind") == "metal":
+        return 0.10
+    return None

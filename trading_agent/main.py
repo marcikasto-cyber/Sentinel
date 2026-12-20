@@ -21,8 +21,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "out")
 FILES_DIR = os.path.join(ROOT, "files")
 STATE_PATH = os.environ.get("SENTINEL_STATE") or os.path.join(OUT_DIR, "state.json")
-SETUP_HOURS = {"SWING": 120, "INTRADAY": 24, "SCALP": 4}
-ENTRY_TF = {"SWING": "4H", "INTRADAY": "1H", "SCALP": "5M"}
+SETUP_HOURS = {"SWING": 120, "INTRADAY": 24, "SCALP": 4, "PIPSCALP": 2}
+ENTRY_TF = {"SWING": "4H", "INTRADAY": "1H", "SCALP": "5M", "PIPSCALP": "5M"}
 
 
 def load_cfg():
@@ -184,14 +184,20 @@ def run_scan(cfg, now=None, notify=False, quiet=False):
                     "verdict": a["verdict"],
                     "entry": sig["entry"], "sl": sig["sl"], "tp": sig["tp1"],
                     "tp1": sig["tp1"], "tp2": sig["tp2"],
+                    "tp3": sig.get("tp3"), "tp4": sig.get("tp4"),
                     "risk": sig["risk"], "rr": sig["rr"], "rr_tp2": sig.get("rr_tp2"),
+                    "rr_tp3": sig.get("rr_tp3"), "rr_tp4": sig.get("rr_tp4"),
+                    "targets_pips": sig.get("targets_pips"), "pip_size": sig.get("pip_size"),
+                    "min_quality": sig.get("min_quality"),
                     "quality": sig.get("quality"),
                     "current_sl": sig["sl"], "tp1_hit": False, "management": [],
                     "plan": sig.get("plan"), "review_warnings": sig.get("review_warnings", []),
                     "lot": sizing["lots"], "risk_usd": sizing["risk_usd"],
                     "risk_pct": risk_pct, "account": account,
                     "opened_at": now.isoformat(),
-                    "expires_at": (now + timedelta(hours=SETUP_HOURS[sig["type"]])).isoformat(),
+                    "expires_at": (now + timedelta(hours=float(
+                        (cfg.get("pipscalp") or {}).get("expiry_hours", SETUP_HOURS[sig["type"]])
+                        if sig["type"] == "PIPSCALP" else SETUP_HOURS[sig["type"]]))).isoformat(),
                     "status": "OPEN", "close_price": None, "closed_at": None, "r_result": None,
                     "patterns": sig["patterns"],
                     "zone": {"top": sig["zone"]["top"], "bottom": sig["zone"]["bottom"],
@@ -234,9 +240,14 @@ def run_scan(cfg, now=None, notify=False, quiet=False):
     if notify and new_signals:
         lines = []
         for s in new_signals:
+            tps = f"TP1 {s['tp1']:.5g} | TP2 {s['tp2']:.5g}"
+            if s.get("tp3") is not None:
+                tps += f" | TP3 {s['tp3']:.5g}"
+            if s.get("tp4") is not None:
+                tps += f" | TP4 {s['tp4']:.5g}"
             lines.append(f"SIGNAAL {s['symbol']} {s.get('verdict', s['side'].upper())} ({s['type']}) | "
-                         f"entry {s['entry']:.5g} | SL {s['sl']:.5g} | TP1 {s['tp1']:.5g} | "
-                         f"TP2 {s['tp2']:.5g} | kwaliteit {s.get('quality')}/100 | "
+                         f"entry {s['entry']:.5g} | SL {s['sl']:.5g} | {tps} | "
+                         f"kwaliteit {s.get('quality')}/100 | "
                          f"{s['lot']} lot | risico ${s['risk_usd']}")
         _notify_telegram("\n".join(lines))
 

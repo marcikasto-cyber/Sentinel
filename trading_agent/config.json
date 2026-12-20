@@ -573,6 +573,26 @@
     "trail_atr": 1.5,
     "swing_buffer_atr": 0.5
   },
+  "pipscalp": {
+    "min_quality_score": 90,
+    "expiry_hours": 2,
+    "instruments": [
+      "XAUUSD",
+      "EURUSD",
+      "GBPUSD",
+      "USDJPY"
+    ],
+    "targets_pips": [
+      20,
+      40,
+      60
+    ],
+    "exception_target_pips": 100,
+    "min_room_pips": 40,
+    "exception_room_pips": 125,
+    "stop_atr_mult": 1.0,
+    "min_last_rr": 1.0
+  },
   "reviewer": {
     "max_ema_atr": 3.0,
     "stale_minutes": {

@@ -1,8 +1,8 @@
 """Agent 2 - Entry Specialist: entryzones, prijsactie, bevestiging en timing.
 
-De markt bepaalt de handelsstijl: elke stijl (swing, intraday, scalp) wordt
-onafhankelijk onderzocht. Alleen een complete setup met voldoende kwaliteit
-komt door. Geen setup = geen signaal.
+De markt bepaalt de handelsstijl: elke stijl (swing, intraday, scalp en
+pip-scalp) wordt onafhankelijk onderzocht. Alleen een complete setup met
+voldoende kwaliteit komt door. Geen setup = geen signaal.
 """
 from .. import engine
 from .. import indicators as ind
@@ -18,8 +18,10 @@ STYLES = [
      "need": "london_ny", "expiry_hours": 24, "align": ["4H", "30M"]},
     {"type": "SCALP", "trend_tf": "4H", "zone_tf": "15M", "entry_tf": "5M",
      "need": "killzone", "expiry_hours": 4, "align": ["1H", "30M"]},
+    {"type": "PIPSCALP", "trend_tf": "1H", "zone_tf": "15M", "entry_tf": "5M",
+     "need": "killzone", "expiry_hours": 2, "align": ["4H", "30M"]},
 ]
-STYLE_LABEL = {"SWING": "Swing", "INTRADAY": "Intraday", "SCALP": "Scalp"}
+STYLE_LABEL = {"SWING": "Swing", "INTRADAY": "Intraday", "SCALP": "Scalp", "PIPSCALP": "Pip-scalp"}
 TF_LABEL = {"1D": "daily", "4H": "4H", "1H": "1H", "30M": "30 min", "15M": "15 min", "5M": "5 min"}
 RANKS = {"no_touch": 1, "no_rejection": 2, "no_confirm": 3, "invalidated": 3, "stale": 4}
 
@@ -45,6 +47,20 @@ def evaluate(ctx, style, cfg):
            "timeframes": {"trend": style["trend_tf"], "zone": style["zone_tf"],
                           "entry": style["entry_tf"], "align": list(style["align"])}}
     checks = res["checks"]
+    is_pip = style["type"] == "PIPSCALP"
+    pc = cfg.get("pipscalp") or {}
+    min_q = (int(pc.get("min_quality_score", 90)) if is_pip
+             else int(cfg.get("min_quality_score", 70)))
+    res["min_quality"] = min_q
+
+    if is_pip:
+        allowed = list(pc.get("instruments") or [])
+        if allowed and inst["symbol"] not in allowed:
+            checks.append({"label": "Pip-scalp", "ok": False,
+                           "detail": f"{inst['symbol']} doet niet mee; alleen " + ", ".join(allowed)})
+            res.update(stage="disabled", rank=-1,
+                       reason=f"Pip-scalp is alleen voor {', '.join(allowed)}")
+            return res
 
     tdir, tdetail = trends[style["trend_tf"]]
     checks.append({"label": f"Trend {TF_LABEL[style['trend_tf']]}", "ok": tdir is not None,
@@ -127,9 +143,23 @@ def evaluate(ctx, style, cfg):
     sig["confirm_tf"] = style["entry_tf"]
     sig["type"] = style["type"]
     sig["fib_confluence"] = fib_ok
-    checks.append({"label": "Stop voorbij de zone", "ok": True,
-                   "detail": f"stop {engine.fmt_price(sig['sl'], inst)} "
-                             f"(buffer {engine.fmt_price(sig['buffer'], inst)})"})
+    sig["min_quality"] = min_q
+
+    # Pip-scalp: stop achter de zone én minimaal de ingestelde ATR-buffer op 5M.
+    if is_pip:
+        atr5 = tf[style["entry_tf"]].get("atr") or 0.0
+        min_dist = float(pc.get("stop_atr_mult", 1.0)) * atr5
+        if min_dist > 0 and sig["risk"] < min_dist:
+            ent = sig["entry"]
+            sig["sl"] = ent - min_dist if side == "long" else ent + min_dist
+            sig["risk"] = min_dist
+            sig["tp"] = ent + 2 * min_dist if side == "long" else ent - 2 * min_dist
+            sig["rr"] = 2.0
+    stop_detail = (f"stop {engine.fmt_price(sig['sl'], inst)} "
+                   f"(buffer {engine.fmt_price(sig['buffer'], inst)})")
+    if is_pip:
+        stop_detail += f"; min. {float(pc.get('stop_atr_mult', 1.0)):g}×ATR 5M"
+    checks.append({"label": "Stop voorbij de zone", "ok": True, "detail": stop_detail})
 
     # ---------- kwaliteitsscore (echte 0-100 schaal) ----------
     # Setup 40 + trendbevestiging max 20 + Fibonacci 15 + zone 10 + patroon 10
@@ -169,8 +199,8 @@ def evaluate(ctx, style, cfg):
 
     sig["quality"] = max(0, min(100, int(round(q))))
     sig["quality_parts"] = parts
-    checks.append({"label": "Kwaliteitsscore", "ok": sig["quality"] >= int(cfg.get("min_quality_score", 70)),
-                   "detail": f"{sig['quality']}/100 (drempel {int(cfg.get('min_quality_score', 70))})"})
+    checks.append({"label": "Kwaliteitsscore", "ok": sig["quality"] >= min_q,
+                   "detail": f"{sig['quality']}/100 (drempel {min_q})"})
     res.update(ok=True, stage="ok", rank=5, signal=sig, quality=sig["quality"],
                quality_parts=parts,
                reason=f"Setup compleet: {side.upper()} volgens {STYLE_LABEL[style['type']].lower()}, "
@@ -179,6 +209,6 @@ def evaluate(ctx, style, cfg):
 
 
 def best_idea(ideas):
-    """Beste idee voor de wacht-uitleg: verst gevorderd, dan swing > intraday > scalp."""
-    order = {"SWING": 2, "INTRADAY": 1, "SCALP": 0}
+    """Beste idee voor de wacht-uitleg: verst gevorderd, dan swing > intraday > pip-scalp > scalp."""
+    order = {"SWING": 3, "INTRADAY": 2, "PIPSCALP": 1, "SCALP": 0}
     return max(ideas, key=lambda i: (i["rank"], order.get(i["type"], 0)))

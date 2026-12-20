@@ -8,7 +8,9 @@ marktstructuur:
   3. TP1 op 2R: 50% deelwinst en de stop naar entry +0,5R.
   4. Trailing na TP1: stop volgt prijs en structuur met 1,5×ATR afstand,
      op weg naar TP2 op 3R.
-De stop gaat nooit terug. Rekenkundige uitvoering zit in code.
+Pip-scalp: vaste pip-doelen (20/40/60, 100 als uitzondering) met deelwinsten;
+na het eerste doel gaat de stop naar entry, daarna naar het vorige doel.
+Ook hier gaat de stop nooit terug. Rekenkundige uitvoering zit in code.
 """
 from datetime import datetime
 
@@ -30,11 +32,20 @@ DEFAULT_PLAN = {
 
 
 def plan_text(plan=None):
-    p = dict(DEFAULT_PLAN)
-    p.update(plan or {})
-    return (f"Break-even bij +{p['be_trigger_r']:g}R · {p['tp1_partial_pct']}% deelwinst op TP1 "
-            f"({p['tp1_r']:g}R) met stop naar +{p['tp1_lock_r']:g}R · daarna trailing "
-            f"{p['trail_atr']:g}×ATR tot TP2 ({p['tp2_r']:g}R)")
+    p = dict(plan or {})
+    if p.get("text"):
+        return p["text"]
+    if p.get("mode") == "pips":
+        tg = p.get("targets") or []
+        if tg:
+            return ("Pip-doelen " + " / ".join(str(t["pips"]) for t in tg)
+                    + " pips: bij elk doel deelwinst en stop naar entry of het vorige doel; "
+                    + f"geldig {p.get('expiry_hours', 2)} uur.")
+    q = dict(DEFAULT_PLAN)
+    q.update(p)
+    return (f"Break-even bij +{q['be_trigger_r']:g}R · {q['tp1_partial_pct']}% deelwinst op TP1 "
+            f"({q['tp1_r']:g}R) met stop naar +{q['tp1_lock_r']:g}R · daarna trailing "
+            f"{q['trail_atr']:g}×ATR tot TP2 ({q['tp2_r']:g}R)")
 
 
 def r_multiple(sig, price):
@@ -97,6 +108,108 @@ def _exit(sig, price, now, reason, plan):
     return sig
 
 
+def _exit_pips(sig, price, now, reason, plan):
+    """Sluit een pip-scalp-positie af en berekent het gewogen resultaat in R."""
+    targets = plan.get("targets") or []
+    hit = sig.setdefault("hit_targets", [])
+    partials = sig.setdefault("partials", [])
+    r_exit = r_multiple(sig, price)
+
+    if reason == "target":
+        last = targets[-1]
+        for tgt in targets:
+            if tgt["label"] not in hit:
+                hit.append(tgt["label"])
+                partials.append({"label": tgt["label"], "pips": tgt["pips"],
+                                 "price": tgt["price"], "pct": tgt["pct"],
+                                 "rr": tgt["rr"], "t": now.isoformat()})
+        realized = sum(float(t["pct"]) / 100.0 * float(t["rr"]) for t in targets)
+        status = "WIN"
+        exit_note = f"{last['label']} geraakt (laatste doel, +{last['pips']} pips)"
+        label = "laatste doel"
+    else:
+        pct_done = sum(float(t["pct"]) for t in targets if t["label"] in hit) / 100.0
+        part_r = sum(float(t["pct"]) / 100.0 * float(t["rr"]) for t in targets if t["label"] in hit)
+        realized = part_r + (1.0 - pct_done) * r_exit
+        if reason == "sl":
+            if realized > 0.05:
+                status, exit_note = "WIN", "Stop geraakt met winstbescherming"
+            elif realized < -0.05:
+                status, exit_note = "LOSS", "Stop geraakt"
+            else:
+                status, exit_note = "BE", "Break-even stop geraakt"
+        else:
+            status, exit_note = "EXPIRED", "Tijd verstreken"
+        label = f"op {price:.6g} ({r_exit:+.2f}R)"
+
+    sig["tp1_hit"] = bool(hit)
+    sig["status"] = status
+    sig["close_price"] = price
+    sig["closed_at"] = now.isoformat()
+    sig["r_result"] = round(realized, 2)
+    sig["exit_reason"] = exit_note
+    _log(sig, now, "Gesloten: " + exit_note, f"Resultaat {realized:+.2f}R — {label}")
+    return sig
+
+
+def _update_pips(sig, price, now, plan):
+    """Trade Manager voor pip-scalp: deelwinsten op de pip-doelen, stop schuift mee."""
+    if sig.get("status") != "OPEN":
+        return sig
+    side = sig["side"]
+    entry = sig["entry"]
+    targets = plan.get("targets") or []
+    if not targets:
+        return sig
+    sig.setdefault("current_sl", sig["sl"])
+    sig.setdefault("tp1_hit", False)
+    sig.setdefault("hit_targets", [])
+    sig.setdefault("partials", [])
+    sig.setdefault("management", [])
+
+    sl = sig["current_sl"]
+    final = targets[-1]
+    stop_hit = price <= sl if side == "long" else price >= sl
+    final_hit = price >= final["price"] if side == "long" else price <= final["price"]
+
+    # 1. Beschermende stop of laatste doel
+    if stop_hit:
+        return _exit_pips(sig, sl, now, "sl", plan)
+    if final_hit:
+        return _exit_pips(sig, final["price"], now, "target", plan)
+
+    # 2. Deelwinsten op de tussenliggende doelen; stop schuift mee
+    for i, tgt in enumerate(targets[:-1]):
+        lbl = tgt["label"]
+        if lbl in sig["hit_targets"]:
+            continue
+        reached = price >= tgt["price"] if side == "long" else price <= tgt["price"]
+        if not reached:
+            break
+        sig["hit_targets"].append(lbl)
+        sig["tp1_hit"] = True
+        sig["partials"].append({"label": lbl, "pips": tgt["pips"], "price": tgt["price"],
+                                "pct": tgt["pct"], "rr": tgt["rr"], "t": now.isoformat()})
+        if i == 0:
+            new_sl = entry
+            note = f"stop naar entry (break-even) {new_sl:.6g}"
+        else:
+            new_sl = targets[i - 1]["price"]
+            note = f"stop naar {targets[i - 1]['label']} {new_sl:.6g}"
+        if ((side == "long" and new_sl > sig["current_sl"])
+                or (side == "short" and new_sl < sig["current_sl"])):
+            sig["current_sl"] = new_sl
+        _log(sig, now, f"Deelwinst op {lbl}",
+             f"{tgt['pct']}% verkocht op {lbl} (+{tgt['pips']} pips, {tgt['price']:.6g}, "
+             f"1:{tgt['rr']:.2f}); {note}")
+
+    # 3. Geldigheid verlopen (maximaal 2 uur)
+    expires = datetime.fromisoformat(sig["expires_at"])
+    if now >= expires:
+        return _exit_pips(sig, price, now, "expiry", plan)
+    return sig
+
+
 def update_signal(sig, price, now, candles, atr_val, cfg=None):
     """Werkt een open paper-signaal bij met de Trade Manager-regels."""
     if sig.get("status") != "OPEN":
@@ -109,6 +222,9 @@ def update_signal(sig, price, now, candles, atr_val, cfg=None):
     if cfg and cfg.get("management"):
         for k, v in cfg["management"].items():
             plan.setdefault(k, v)
+
+    if plan.get("mode") == "pips":
+        return _update_pips(sig, price, now, plan)
 
     if "tp1" not in sig:
         sig["tp1"] = sig.get("tp", entry + plan["tp1_r"] * risk if side == "long"

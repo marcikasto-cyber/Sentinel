@@ -22,6 +22,8 @@ def review(ctx, idea, risk, news_info, cfg):
     trends = ctx["trends"]
     cfg_rev = cfg.get("reviewer", {})
     mgmt = cfg["management"]
+    pc = cfg.get("pipscalp") or {}
+    is_pip = style == "PIPSCALP"
 
     objections = []
     warnings = []
@@ -54,25 +56,31 @@ def review(ctx, idea, risk, news_info, cfg):
     if not risk["ok"]:
         failed = [c["label"] for c in risk["checks"] if not c["ok"]]
         objections.append("Risk-manager keurt af: " + "; ".join(failed))
-    if risk["rr"] < float(cfg.get("min_rr", 2.0)) - 1e-9:
+    if is_pip:
+        min_last = float(pc.get("min_last_rr", 1.0))
+        if float(risk.get("last_rr", 0.0)) < min_last - 1e-9:
+            objections.append(f"Laatste pip-doel geeft {risk.get('last_rr', 0):.2f}R, "
+                              f"minder dan 1:{min_last:g}")
+    elif risk["rr"] < float(cfg.get("min_rr", 2.0)) - 1e-9:
         objections.append(f"Risk:reward {risk['rr']:.2f} is lager dan 1:{float(cfg.get('min_rr', 2.0)):g}")
     sl = sig["sl"]
     tp1, tp2 = risk["tp1"], risk["tp2"]
-    if side == "long" and not (sl < entry < tp1 < tp2):
-        objections.append("Prijsniveaus kloppen niet: verwacht stop < entry < TP1 < TP2")
-    if side == "short" and not (sl > entry > tp1 > tp2):
-        objections.append("Prijsniveaus kloppen niet: verwacht stop > entry > TP1 > TP2")
+    levels = [x for x in (sl, entry, tp1, tp2, risk.get("tp3"), risk.get("tp4")) if x is not None]
+    if side == "long" and not all(levels[i] < levels[i + 1] for i in range(len(levels) - 1)):
+        objections.append("Prijsniveaus kloppen niet: verwacht stop < entry < TP1 < TP2 < TP3 < TP4")
+    if side == "short" and not all(levels[i] > levels[i + 1] for i in range(len(levels) - 1)):
+        objections.append("Prijsniveaus kloppen niet: verwacht stop > entry > TP1 > TP2 > TP3 > TP4")
     if sig["risk"] <= 0:
         objections.append("Stopafstand is nul of negatief")
-    if price and entry:
+    if price and entry and tp1 is not None:
         if side == "long" and price >= tp1:
             objections.append("Prijs staat al op of voorbij TP1: te laat voor entry")
         if side == "short" and price <= tp1:
             objections.append("Prijs staat al op of voorbij TP1: te laat voor entry")
 
-    # 4. Trendconflict met de dagtrend (voor intraday en scalp)
+    # 4. Trendconflict met de dagtrend (voor intraday, scalp en pip-scalp)
     d1 = trends["1D"][0]
-    if style in ("SCALP", "INTRADAY") and d1 is not None:
+    if style in ("SCALP", "INTRADAY", "PIPSCALP") and d1 is not None:
         if (side == "long" and d1 == "down") or (side == "short" and d1 == "up"):
             objections.append(f"Richting ({side}) gaat tegen de dagtrend in ({'stijgend' if d1 == 'up' else 'dalend'})")
 
@@ -95,21 +103,33 @@ def review(ctx, idea, risk, news_info, cfg):
         objections.append("Markt is gesloten")
     if style == "SCALP" and not sess["killzone"] and not crypto_weekend:
         objections.append("Buiten de killzone: geen scalp")
+    if is_pip and not sess["killzone"] and not crypto_weekend:
+        objections.append("Buiten de killzone: geen pip-scalp")
     if style == "INTRADAY" and not sess["active"] and not crypto_weekend:
         objections.append("Buiten de sessies (Sydney, Tokio, Londen, New York): geen intraday")
     if inst["kind"] != "crypto" and sess["weekend"]:
         objections.append("Weekend: forex, goud en indices zijn gesloten")
 
-    # 7. Kwaliteitsdrempel
-    min_q = int(cfg.get("min_quality_score", 70))
+    # 7. Kwaliteitsdrempel (voor pip-scalp geldt de zwaardere eigen drempel)
+    min_q = int(idea.get("min_quality", cfg.get("min_quality_score", 70)))
     if idea["quality"] < min_q:
         objections.append(f"Kwaliteitsscore {idea['quality']} ligt onder de drempel {min_q}")
 
     # 8. Beheerplan aanwezig en logisch
-    if mgmt["tp1_r"] < float(cfg.get("min_rr", 2.0)) - 1e-9:
-        objections.append("TP1 ligt onder 1:2 risk:reward")
-    if not (0 < mgmt["be_trigger_r"] <= mgmt["tp1_r"]):
-        objections.append("Break-even niveau ligt niet tussen 0R en TP1")
+    if is_pip:
+        plan = risk.get("plan") or {}
+        plan_targets = plan.get("targets") or []
+        if plan.get("mode") != "pips" or len(plan_targets) < 2:
+            objections.append("Pip-scalp-beheerplan ontbreekt of heeft te weinig doelen")
+        if sum(int(t.get("pct", 0)) for t in plan_targets) != 100:
+            objections.append("De deelwinsten van het pip-scalp-plan tellen niet op tot 100%")
+        if plan.get("expiry_hours") != int(pc.get("expiry_hours", 2)):
+            objections.append("Pip-scalp-geldigheid wijkt af van de ingestelde 2 uur")
+    else:
+        if mgmt["tp1_r"] < float(cfg.get("min_rr", 2.0)) - 1e-9:
+            objections.append("TP1 ligt onder 1:2 risk:reward")
+        if not (0 < mgmt["be_trigger_r"] <= mgmt["tp1_r"]):
+            objections.append("Break-even niveau ligt niet tussen 0R en TP1")
 
     # 9. Aanvullende waarschuwingen (geen veto)
     nxt = news_info.get("next")

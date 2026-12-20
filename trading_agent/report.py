@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 NL = ZoneInfo("Europe/Amsterdam")
-TYPE_LABEL = {"SWING": "Swing", "INTRADAY": "Intraday", "SCALP": "Scalp"}
+TYPE_LABEL = {"SWING": "Swing", "INTRADAY": "Intraday", "SCALP": "Scalp", "PIPSCALP": "Pip-scalp"}
 SIDE_LABEL = {"long": "LONG", "short": "SHORT"}
 STATUS_LABEL = {"WIN": "WINST", "LOSS": "VERLIES", "BE": "BREAK-EVEN", "OPEN": "OPEN",
                 "EXPIRED": "VERLOPEN"}
@@ -33,9 +33,25 @@ def _pct(a, b):
     return f"\u2212{abs((a - b) / b * 100):.2f}%"
 
 
+def _rr_num(x):
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return "-"
+    return f"{x:.0f}" if abs(x - round(x)) < 0.05 else f"{x:.1f}"
+
+
 def _plan_txt(plan):
     if not plan:
         return ""
+    if plan.get("text"):
+        return plan["text"]
+    if plan.get("mode") == "pips":
+        tg = plan.get("targets") or []
+        if tg:
+            return ("pip-doelen " + " / ".join(str(t["pips"]) for t in tg)
+                    + " pips: bij elk doel deelwinst en stop naar entry of het vorige doel; "
+                    + f"geldig {plan.get('expiry_hours', 2)} uur")
     return (f"break-even bij +{plan.get('be_trigger_r', 1):g}R · "
             f"{plan.get('tp1_partial_pct', 50)}% deelwinst op TP1 ({plan.get('tp1_r', 2):g}R), "
             f"stop naar +{plan.get('tp1_lock_r', 0.5):g}R · daarna trailing "
@@ -56,10 +72,14 @@ def build_console(result):
         extra = ""
         if sig:
             q = f" kwaliteit {sig.get('quality')}/100" if sig.get("quality") is not None else ""
+            tps = (f"TP1 {fmt(a['kind'], a['symbol'], sig.get('tp1', sig['tp']))} "
+                   f"TP2 {fmt(a['kind'], a['symbol'], sig.get('tp2'))} ")
+            for key, lab in (("tp3", "TP3"), ("tp4", "TP4")):
+                if sig.get(key) is not None:
+                    tps += f"{lab} {fmt(a['kind'], a['symbol'], sig[key])} "
             extra = (f" | {TYPE_LABEL.get(sig['type'], sig['type'])} entry {fmt(a['kind'], a['symbol'], sig['entry'])} "
                      f"SL {fmt(a['kind'], a['symbol'], sig['sl'])} "
-                     f"TP1 {fmt(a['kind'], a['symbol'], sig.get('tp1', sig['tp']))} "
-                     f"TP2 {fmt(a['kind'], a['symbol'], sig.get('tp2'))} "
+                     f"{tps}"
                      f"| {sig['lot']} lot | risico ${sig['risk_usd']} |{q} "
                      f"verloopt {nl_time(sig['expires_at'], '%d %b %H:%M')} NL")
         else:
@@ -94,8 +114,16 @@ def build_markdown(result, cfg):
         out.append("")
         out.append(f"- **Entry:** {fmt(kind, sym, sig['entry'])}")
         out.append(f"- **Stop loss:** {fmt(kind, sym, sig['sl'])} (risico {fmt(kind, sym, sig['risk'])})")
-        out.append(f"- **TP1:** {fmt(kind, sym, sig['tp1'])} (1:{sig['rr']:.0f}, deelwinst)")
-        out.append(f"- **TP2:** {fmt(kind, sym, sig['tp2'])} (1:{sig.get('rr_tp2', 3):.1f}, runner)")
+        plan = sig.get("plan") or {}
+        if plan.get("mode") == "pips" and plan.get("targets"):
+            tg = plan["targets"]
+            for i, t in enumerate(tg):
+                role = "deelwinst" if i < len(tg) - 1 else "laatste doel"
+                out.append(f"- **{t['label']}:** {fmt(kind, sym, t['price'])} (+{t['pips']} pips, "
+                           f"1:{t['rr']:.2f}, {t['pct']}% {role})")
+        else:
+            out.append(f"- **TP1:** {fmt(kind, sym, sig['tp1'])} (1:{sig['rr']:.0f}, deelwinst)")
+            out.append(f"- **TP2:** {fmt(kind, sym, sig['tp2'])} (1:{sig.get('rr_tp2', 3):.1f}, runner)")
         out.append(f"- **Kwaliteit:** {sig.get('quality')}/100")
         out.append(f"- **Positie:** {sig['lot']} lot | risico ${sig['risk_usd']} ({sig['risk_pct']}% van ${sig['account']:,.0f})")
         out.append(f"- **Sessie:** {sig['session']}" + (f" | killzone: {sig['killzone']}" if sig.get("killzone") else ""))
@@ -141,6 +169,7 @@ STYLE_TF = {
     "SWING": {"trend": "1D", "zone": "1D", "entry": "4H", "align": ["4H"]},
     "INTRADAY": {"trend": "1D", "zone": "4H", "entry": "1H", "align": ["4H", "30M"]},
     "SCALP": {"trend": "4H", "zone": "15M", "entry": "5M", "align": ["1H", "30M"]},
+    "PIPSCALP": {"trend": "1H", "zone": "15M", "entry": "5M", "align": ["4H", "30M"]},
 }
 STAGE_TXT = {
     "no_touch": "wacht: prijs nog niet in de zone",
@@ -152,6 +181,7 @@ STAGE_TXT = {
     "zone": "geen zone gevonden",
     "data": "te weinig data",
     "session": "buiten de sessie",
+    "disabled": "niet beschikbaar voor dit instrument",
 }
 
 
@@ -188,11 +218,12 @@ def _styles_html(a, min_q):
         tf_txt = (f"trend {_esc(tfs.get('trend', '-'))} \u00b7 zone {_esc(tfs.get('zone', '-'))} "
                   f"\u00b7 entry {_esc(tfs.get('entry', '-'))}")
         q = idea.get("quality")
+        thr = int(idea.get("min_quality", min_q))
         if idea.get("ok"):
-            if q is not None and q >= min_q:
+            if q is not None and q >= thr:
                 cls, txt = "ok", f"setup compleet \u00b7 kwaliteit {q}/100"
             else:
-                cls, txt = "wait", (f"setup compleet, maar kwaliteit {q}/100 ligt onder de drempel {min_q}")
+                cls, txt = "wait", (f"setup compleet, maar kwaliteit {q}/100 ligt onder de drempel {thr}")
             if sig and sig.get("type") == typ:
                 txt += " \u00b7 gekozen als signaal"
         else:
@@ -200,7 +231,7 @@ def _styles_html(a, min_q):
             txt = idea.get("reason") or STAGE_TXT.get(idea.get("stage"), "wacht")
         rows.append(f'<div class="style-row {cls}"><span class="sn">{_esc(TYPE_LABEL.get(typ, typ))}</span>'
                     f'<span class="stf">{tf_txt}</span><span class="sst">{_esc(txt)}</span></div>')
-    return ('<div class="styles"><div class="styles-h">Stijlen (alle drie onderzocht)</div>'
+    return ('<div class="styles"><div class="styles-h">Stijlen (alle vier onderzocht)</div>'
             + "".join(rows) + '</div>')
 
 
@@ -248,18 +279,27 @@ def _agents_html(agents):
 def _levels_html(kind, sym, sig, extra_class="", is_open=False):
     stop_val = sig.get("current_sl") or sig["sl"] if is_open else sig["sl"]
     stop_lbl = "Stop nu" if is_open else "Stop loss"
-    tp1 = sig.get("tp1", sig.get("tp"))
-    tp2 = sig.get("tp2")
-    rr = sig.get("rr", 2.0)
-    rr2 = sig.get("rr_tp2")
-    rr_txt = f"1 : {rr:.0f}" + (f" / 1 : {rr2:.0f}" if rr2 else "")
-    return (f'<div class="levels {extra_class}">'
-            f'<div class="lv"><div class="k">Entry</div><div class="v">{_esc(fmt(kind, sym, sig["entry"]))}</div></div>'
-            f'<div class="lv stop"><div class="k">{stop_lbl}</div><div class="v">{_esc(fmt(kind, sym, stop_val))}</div></div>'
-            f'<div class="lv target"><div class="k">TP1</div><div class="v">{_esc(fmt(kind, sym, tp1))}</div></div>'
-            f'<div class="lv target"><div class="k">TP2</div><div class="v">{_esc(fmt(kind, sym, tp2))}</div></div>'
-            f'<div class="lv rr"><div class="k">Risk:reward</div><div class="v">{rr_txt}</div></div>'
-            f'</div>')
+    plan = sig.get("plan") or {}
+    pips_map = {}
+    if plan.get("mode") == "pips":
+        for t in plan.get("targets") or []:
+            pips_map[t.get("label")] = t.get("pips")
+    out = [f'<div class="levels {extra_class}">',
+           f'<div class="lv"><div class="k">Entry</div><div class="v">{_esc(fmt(kind, sym, sig["entry"]))}</div></div>',
+           f'<div class="lv stop"><div class="k">{stop_lbl}</div><div class="v">{_esc(fmt(kind, sym, stop_val))}</div></div>']
+    for key in ("tp1", "tp2", "tp3", "tp4"):
+        val = sig.get("tp1", sig.get("tp")) if key == "tp1" else sig.get(key)
+        if val is None:
+            continue
+        lab = key.upper()
+        k = lab + (f" \u00b7 {pips_map[lab]} pips" if lab in pips_map else "")
+        out.append(f'<div class="lv target"><div class="k">{_esc(k)}</div>'
+                   f'<div class="v">{_esc(fmt(kind, sym, val))}</div></div>')
+    rrs = [sig.get(k) for k in ("rr", "rr_tp2", "rr_tp3", "rr_tp4") if sig.get(k) is not None]
+    rr_txt = " / ".join(f"1 : {_rr_num(x)}" for x in rrs)
+    out.append(f'<div class="lv rr"><div class="k">Risk:reward</div><div class="v">{rr_txt}</div></div>')
+    out.append('</div>')
+    return "".join(out)
 
 
 def _card(a, min_q=70):
@@ -295,7 +335,8 @@ def _card(a, min_q=70):
     parts.append(f'<div class="badge {badge_cls}">{_esc(status)}</div>')
     if sig and sig.get("quality") is not None:
         q = sig["quality"]
-        qcls = "q-high" if q >= 85 else ("q-mid" if q >= min_q else "q-low")
+        q_thr = int(sig.get("min_quality") or min_q)
+        qcls = "q-high" if q >= 85 else ("q-mid" if q >= q_thr else "q-low")
         parts.append(f'<span class="tag {qcls}">kwaliteit {q}/100</span>')
 
     shown = sig or open_sig
@@ -310,7 +351,10 @@ def _card(a, min_q=70):
         meta.append(f'<span class="tag">risico ${shown["risk_usd"]:.0f} ({shown["risk_pct"]:.1f}% van ${shown["account"]:,.0f})</span>')
         if shown.get("session"):
             meta.append(f'<span class="tag">sessie: {_esc(shown["session"])}</span>')
-        if shown.get("tp1_hit"):
+        if shown.get("hit_targets"):
+            meta.append(f'<span class="tag q-high">{_esc(", ".join(shown["hit_targets"]))} '
+                        'geraakt · stop verhoogd</span>')
+        elif shown.get("tp1_hit"):
             meta.append('<span class="tag q-high">TP1 geraakt · winstlock actief</span>')
         parts.append('<div class="meta">' + "".join(meta) + "</div>")
         if is_open:
@@ -380,7 +424,11 @@ def _top_signals(signals):
                 f'<span>Stop nu <b class="neg">{_esc(fmt(kind, sym, stop_now))}</b></span>'
                 f'<span>TP1 <b class="pos">{_esc(fmt(kind, sym, tp1))}</b></span>'
                 f'<span>TP2 <b class="pos">{_esc(fmt(kind, sym, tp2))}</b></span>'
-                f'</div>'
+                + (f'<span>TP3 <b class="pos">{_esc(fmt(kind, sym, s["tp3"]))}</b></span>'
+                   if s.get("tp3") is not None else "")
+                + (f'<span>TP4 <b class="pos">{_esc(fmt(kind, sym, s["tp4"]))}</b></span>'
+                   if s.get("tp4") is not None else "")
+                + f'</div>'
                 f'<div class="sig-top-meta">geopend {_esc(nl_time(s["opened_at"], "%d-%m %H:%M"))} NL \u00b7 '
                 f'{s.get("lot", "-")} lot \u00b7 risico ${s.get("risk_usd", 0):.0f}{r_txt}</div>'
                 f'{last_ev}'
@@ -412,7 +460,9 @@ def _signals_table(signals):
     if not signals:
         return '<div class="empty">Nog geen signalen. De agent plaatst pas een signaal als alle regels kloppen.</div>'
     rows = []
-    for s in list(reversed(signals))[:15]:
+    recent = list(reversed(signals))[:15]
+    has_ext = any(s.get("tp3") is not None or s.get("tp4") is not None for s in recent)
+    for s in recent:
         res = s["status"]
         cls = {"WIN": "win", "LOSS": "loss", "OPEN": "open", "EXPIRED": "exp", "BE": "be"}.get(res, "")
         res_txt = STATUS_LABEL.get(res, res)
@@ -420,6 +470,11 @@ def _signals_table(signals):
         stop_now = s.get("current_sl", s["sl"])
         tp1 = s.get("tp1", s.get("tp"))
         tp2 = s.get("tp2")
+        ext = ""
+        if has_ext:
+            c3 = _esc(fmt(s["kind"], s["symbol"], s["tp3"])) if s.get("tp3") is not None else "-"
+            c4 = _esc(fmt(s["kind"], s["symbol"], s["tp4"])) if s.get("tp4") is not None else "-"
+            ext = f"<td>{c3}</td><td>{c4}</td>"
         rows.append(
             "<tr>"
             f'<td>{_esc(nl_time(s["opened_at"], "%d-%m %H:%M"))}</td>'
@@ -430,13 +485,16 @@ def _signals_table(signals):
             f'<td>{_esc(fmt(s["kind"], s["symbol"], stop_now))}</td>'
             f'<td>{_esc(fmt(s["kind"], s["symbol"], tp1))}</td>'
             f'<td>{_esc(fmt(s["kind"], s["symbol"], tp2))}</td>'
+            + ext +
             f'<td>{s["lot"]}</td>'
             f'<td>${s["risk_usd"]:.0f}</td>'
             f'<td class="{cls}">{res_txt}</td>'
             f'<td>{r}</td>'
             "</tr>")
+    ext_head = "<th>TP3</th><th>TP4</th>" if has_ext else ""
     return ('<table><thead><tr><th>Tijd (NL)</th><th>Instrument</th><th>Stijl</th><th>Richting</th><th>Entry</th>'
-            '<th>Stop nu</th><th>TP1</th><th>TP2</th><th>Lot</th><th>Risico</th><th>Resultaat</th><th>R</th></tr></thead>'
+            '<th>Stop nu</th><th>TP1</th><th>TP2</th>' + ext_head +
+            '<th>Lot</th><th>Risico</th><th>Resultaat</th><th>R</th></tr></thead>'
             "<tbody>" + "".join(rows) + "</tbody></table>")
 
 
@@ -607,6 +665,7 @@ def build_html(result, cfg):
         return (0 if has_sig else 1, 0 if open_mkt else (1 if a.get("ok") else 2))
 
     min_q = int(cfg.get("min_quality_score", 70))
+    pip_q = int((cfg.get("pipscalp") or {}).get("min_quality_score", 90))
     cards = "".join(_card(a, min_q) for a in sorted(result["instruments"], key=card_key))
     stats = [
         ("Signalen vandaag", str(len(today))),
@@ -774,9 +833,10 @@ footer{{margin-top:26px;color:#5f7389;font-size:11.5px;line-height:1.6}}
 <div class="tblwrap">{_signals_table(result['signals'])}</div>
 <footer>
 Werking: de SENTINEL-orkestrator co\u00f6rdineert 5 agentrollen: Marktanalist (D1/4H/1H/30M/15M/5M), Entry-specialist (zone, afwijzing, bevestiging, timing), Risk-manager (SL, TP1, TP2, RR, risico), Independent Reviewer (tegenargumenten, vetorecht) en Trade-manager (open posities).<br>
-Alle drie de stijlen worden bij elke scan onderzocht: Swing (D1-zone, 4H-entry), Intraday (4H-zone, 1H-entry, trend 1D/4H/30M) en Scalp (15M-zone, 5M-entry, bevestiging 1H/30M; alleen in een killzone). De markt bepaalt welke stijl doorkomt. Geen complete setup met kwaliteit \u2265 {int(cfg.get('min_quality_score', 70))}/100 = NO TRADE. Risk:reward TP1 1:2, TP2 1:3 \u00b7 risico {result['risk_pct']}% per trade \u00b7 nieuwsblokkade \u00b1{cfg['news']['blackout_minutes']} min.<br>
+Alle vier de stijlen worden bij elke scan onderzocht: Swing (D1-zone, 4H-entry), Intraday (4H-zone, 1H-entry, trend 1D/4H/30M), Scalp (15M-zone, 5M-entry, bevestiging 1H/30M; alleen in een killzone) en Pip-scalp (15M-zone, 5M-entry, trend 1H, bevestiging 4H/30M; alleen in een killzone, alleen XAUUSD/EURUSD/GBPUSD/USDJPY; doelen 20/40/60 pips en 100 pips alleen als uitzondering bij extra ruimte; geldig 2 uur; kwaliteit \u2265 {pip_q}/100). De markt bepaalt welke stijl doorkomt. Geen complete setup met kwaliteit \u2265 {int(cfg.get('min_quality_score', 70))}/100 (pip-scalp \u2265 {pip_q}/100) = NO TRADE. Risk:reward swing/intraday/scalp TP1 1:2, TP2 1:3 \u00b7 pip-scalp: vaste pip-doelen \u00b7 risico {result['risk_pct']}% per trade \u00b7 nieuwsblokkade \u00b1{cfg['news']['blackout_minutes']} min.<br>
 Geen martingale, geen grid, geen averaging down: \u00e9\u00e9n positie per instrument, vaste risicogrootte per trade en de stop gaat nooit omlaag.<br>
 Trade management: break-even bij +{cfg['management']['be_trigger_r']:g}R, {cfg['management']['tp1_partial_pct']}% deelwinst op TP1 ({cfg['management']['tp1_r']:g}R) met stop naar +{cfg['management']['tp1_lock_r']:g}R, daarna trailing {cfg['management']['trail_atr']:g}\u00d7ATR en structuur tot TP2 ({cfg['management']['tp2_r']:g}R).<br>
+Pip-scalp-beheer: deelwinst op elk pip-doel; na TP1 gaat de stop naar entry en daarna naar het vorige doel; het laatste doel sluit de rest; maximaal 2 uur geldig.<br>
 Koersen: biquote.io (goud als spot XAUUSD, forex, crypto en indices), BTC via Binance; Yahoo Finance alleen als terugvaloptie. Nieuws: {_esc(result['news']['source'])}. Educatief. Geen financieel advies. Resultaten zijn papieren signalen, geen uitgevoerde trades.
 </footer>
 </div>
