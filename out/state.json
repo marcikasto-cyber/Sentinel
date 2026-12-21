@@ -123,6 +123,67 @@
    "session": "Sydney",
    "killzone": null,
    "news_next": "2026-12-23T13:30:00+00:00"
+  },
+  {
+   "id": "XAUUSD-1797840029",
+   "symbol": "XAUUSD",
+   "name": "Goud",
+   "kind": "metal",
+   "side": "short",
+   "type": "INTRADAY",
+   "verdict": "SELL",
+   "entry": 3651.304,
+   "sl": 3696.0099948,
+   "tp": 3561.8920104,
+   "tp1": 3561.8920104,
+   "tp2": 3517.1860156,
+   "tp3": null,
+   "tp4": null,
+   "risk": 44.7059948000001,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 75,
+   "current_sl": 3696.0099948,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.02,
+   "risk_usd": 89.41,
+   "risk_pct": 1.0,
+   "account": 10000.0,
+   "opened_at": "2026-12-21T08:00:29.745414+00:00",
+   "expires_at": "2026-12-22T08:00:29.745414+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "rode candle sluit bij de low"
+   ],
+   "zone": {
+    "top": 3688.889952,
+    "bottom": 3641.423,
+    "touches": 4
+   },
+   "fib_confluence": false,
+   "session": "Tokio, Londen",
+   "killzone": "London open",
+   "news_next": "2026-12-23T13:30:00+00:00"
   }
  ]
 }
