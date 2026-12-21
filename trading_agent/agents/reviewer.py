@@ -105,8 +105,8 @@ def review(ctx, idea, risk, news_info, cfg):
         objections.append("Buiten de killzone: geen scalp")
     if is_pip and not sess["killzone"] and not crypto_weekend:
         objections.append("Buiten de killzone: geen pip-scalp")
-    if style == "INTRADAY" and not sess["active"] and not crypto_weekend:
-        objections.append("Buiten de sessies (Sydney, Tokio, Londen, New York): geen intraday")
+    if style == "INTRADAY" and not sess["london_ny"] and not crypto_weekend:
+        objections.append("Buiten de sessies Londen en New York: geen intraday")
     if inst["kind"] != "crypto" and sess["weekend"]:
         objections.append("Weekend: forex, goud en indices zijn gesloten")
 
