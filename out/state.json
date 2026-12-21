@@ -24,7 +24,7 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 70,
-   "current_sl": 45668.847162551836,
+   "current_sl": 45668.55843665527,
    "tp1_hit": false,
    "management": [
     {
@@ -62,6 +62,12 @@
      "action": "Structuurbeveiliging",
      "detail": "Stop naar laatste swingtop 45668.8 (0.5×ATR buffer)",
      "sl": 45668.847162551836
+    },
+    {
+     "t": "2026-12-21T21:42:58.285359+00:00",
+     "action": "Structuurbeveiliging",
+     "detail": "Stop naar laatste swingtop 45668.6 (0.5×ATR buffer)",
+     "sl": 45668.55843665527
     }
    ],
    "plan": {
