@@ -74,6 +74,12 @@
      "action": "Structuurbeveiliging",
      "detail": "Stop naar laatste swingtop 45665.7 (0.5×ATR buffer)",
      "sl": 45665.70890546561
+    },
+    {
+     "t": "2026-12-21T22:26:08.041774+00:00",
+     "action": "Gesloten: Tijd verstreken",
+     "detail": "Resultaat +0.94R — op 44998.9 (+0.94R)",
+     "sl": 45665.70890546561
     }
    ],
    "plan": {
@@ -95,10 +101,10 @@
    "account": 10000.0,
    "opened_at": "2026-12-20T22:25:55.352118+00:00",
    "expires_at": "2026-12-21T22:25:55.352118+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "EXPIRED",
+   "close_price": 44998.9,
+   "closed_at": "2026-12-21T22:26:08.041774+00:00",
+   "r_result": 0.94,
    "patterns": [
     "rode candle sluit bij de low"
    ],
@@ -110,7 +116,8 @@
    "fib_confluence": true,
    "session": "Sydney",
    "killzone": null,
-   "news_next": "2026-12-23T13:30:00+00:00"
+   "news_next": "2026-12-23T13:30:00+00:00",
+   "exit_reason": "Tijd verstreken"
   },
   {
    "id": "NZDUSD-1797808379",
