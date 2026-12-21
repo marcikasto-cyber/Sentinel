@@ -69,7 +69,7 @@ def evaluate(ctx, style, cfg):
     if style["need"]:
         ok, detail = sess_mod.session_allows(style["need"], sess, inst["kind"], now)
         label = ("Killzone (open van Londen/NY/Tokio)" if style["need"] == "killzone"
-                 else "Sessie (Sydney/Tokio/Londen/NY)")
+                 else "Sessie (Londen/New York)")
         checks.append({"label": label, "ok": ok, "detail": detail})
         if not ok:
             res.update(stage="session", rank=-1, reason=detail)

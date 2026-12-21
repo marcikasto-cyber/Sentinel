@@ -68,9 +68,10 @@ def session_allows(needed, sess, kind, now):
     if kind == "crypto" and sess["weekend"]:
         return True, "crypto handelt 24/7: ook in het weekend toegestaan"
     if needed == "london_ny":
-        if sess["active"]:
-            return True, "actieve sessie: " + ", ".join(sess["active"])
-        return False, "buiten de sessies (Sydney, Tokio, Londen, New York)"
+        if sess.get("london_ny"):
+            open_ln = [s for s in sess.get("active", []) if s in ("Londen", "New York")]
+            return True, "actieve sessie: " + ", ".join(open_ln)
+        return False, "buiten de sessies Londen en New York"
     if needed == "killzone":
         if sess["killzone"]:
             return True, sess["killzone"] + " actief"
