@@ -456,7 +456,14 @@
    "quality": 90,
    "current_sl": 46664.896,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-22T20:42:10.819782+00:00",
+     "action": "Gesloten: Stop geraakt",
+     "detail": "Resultaat -1.00R — op 46664.9 (-1.00R)",
+     "sl": 46664.896
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -474,10 +481,10 @@
    "account": 10000.0,
    "opened_at": "2026-12-22T13:27:31.984408+00:00",
    "expires_at": "2026-12-23T13:27:31.984408+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "LOSS",
+   "close_price": 46664.896,
+   "closed_at": "2026-12-22T20:42:10.819782+00:00",
+   "r_result": -1.0,
    "patterns": [
     "bearish engulfing",
     "rode candle sluit bij de low"
@@ -490,7 +497,8 @@
    "fib_confluence": true,
    "session": "Londen, New York",
    "killzone": null,
-   "news_next": "2026-12-23T13:30:00+00:00"
+   "news_next": "2026-12-23T13:30:00+00:00",
+   "exit_reason": "Stop geraakt"
   }
  ]
 }
