@@ -145,7 +145,14 @@
    "quality": 70,
    "current_sl": 0.5371104999999999,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-22T02:23:37.670494+00:00",
+     "action": "Gesloten: Tijd verstreken",
+     "detail": "Resultaat -0.41R — op 0.53597 (-0.41R)",
+     "sl": 0.5371104999999999
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -163,10 +170,10 @@
    "account": 10000.0,
    "opened_at": "2026-12-20T23:12:59.731796+00:00",
    "expires_at": "2026-12-21T23:12:59.731796+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "EXPIRED",
+   "close_price": 0.53597,
+   "closed_at": "2026-12-22T02:23:37.670494+00:00",
+   "r_result": -0.41,
    "patterns": [
     "lange bovenlont"
    ],
@@ -178,7 +185,8 @@
    "fib_confluence": true,
    "session": "Sydney",
    "killzone": null,
-   "news_next": "2026-12-23T13:30:00+00:00"
+   "news_next": "2026-12-23T13:30:00+00:00",
+   "exit_reason": "Tijd verstreken"
   },
   {
    "id": "XAUUSD-1797840029",
@@ -204,9 +212,16 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 75,
-   "current_sl": 3696.0099948,
+   "current_sl": 3636.3558947804513,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-22T02:23:37.670494+00:00",
+     "action": "Structuurbeveiliging",
+     "detail": "Stop naar laatste swingtop 3636.36 (0.5×ATR buffer)",
+     "sl": 3636.3558947804513
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
