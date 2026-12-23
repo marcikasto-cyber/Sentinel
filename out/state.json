@@ -544,6 +544,12 @@
      "action": "Trailing",
      "detail": "Stop naar 0.865672 (1.5×ATR / structuur, prijs 0.866975)",
      "sl": 0.8656721361690529
+    },
+    {
+     "t": "2026-12-23T20:35:48.455479+00:00",
+     "action": "Gesloten: Stop geraakt met winstbescherming",
+     "detail": "Resultaat +1.31R — deelwinst op TP1 + rest op 0.865672 (+0.63R)",
+     "sl": 0.8656721361690529
     }
    ],
    "plan": {
@@ -565,10 +571,10 @@
    "account": 10000.0,
    "opened_at": "2026-12-22T21:11:11.481939+00:00",
    "expires_at": "2026-12-23T21:11:11.481939+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "WIN",
+   "close_price": 0.8656721361690529,
+   "closed_at": "2026-12-23T20:35:48.455479+00:00",
+   "r_result": 1.31,
    "patterns": [
     "groene candle sluit bij de high"
    ],
@@ -581,7 +587,8 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": "2026-12-23T13:30:00+00:00",
-   "tp1_at": "2026-12-23T08:08:26.820164+00:00"
+   "tp1_at": "2026-12-23T08:08:26.820164+00:00",
+   "exit_reason": "Stop geraakt met winstbescherming"
   },
   {
    "id": "GER40-1798017222",
@@ -722,6 +729,68 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-24T01:05:00+00:00"
+  },
+  {
+   "id": "GBPUSD-1798058148",
+   "symbol": "GBPUSD",
+   "name": "GBP/USD",
+   "kind": "forex",
+   "side": "short",
+   "type": "INTRADAY",
+   "verdict": "SELL",
+   "entry": 1.274705,
+   "sl": 1.27793375,
+   "tp": 1.2682474999999998,
+   "tp1": 1.2682474999999998,
+   "tp2": 1.2650187499999996,
+   "tp3": null,
+   "tp4": null,
+   "risk": 0.0032287500000001135,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 90,
+   "current_sl": 1.27793375,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.3,
+   "risk_usd": 96.86,
+   "risk_pct": 1.0,
+   "account": 10000.0,
+   "opened_at": "2026-12-23T20:35:48.455479+00:00",
+   "expires_at": "2026-12-24T20:35:48.455479+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "lange bovenlont",
+    "rode candle sluit bij de low"
+   ],
+   "zone": {
+    "top": 1.27709,
+    "bottom": 1.271465,
+    "touches": 5
+   },
+   "fib_confluence": true,
+   "session": "Sydney, New York",
+   "killzone": null,
+   "news_next": null
   }
  ]
 }
