@@ -524,7 +524,7 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 70,
-   "current_sl": 0.8655762499999999,
+   "current_sl": 0.8656721361690529,
    "tp1_hit": true,
    "management": [
     {
@@ -538,6 +538,12 @@
      "action": "Deelwinst op TP1",
      "detail": "50% verkocht op TP1 (2R); stop naar winstlock +0.5R (0.865576)",
      "sl": 0.8655762499999999
+    },
+    {
+     "t": "2026-12-23T14:21:00.363255+00:00",
+     "action": "Trailing",
+     "detail": "Stop naar 0.865672 (1.5×ATR / structuur, prijs 0.866975)",
+     "sl": 0.8656721361690529
     }
    ],
    "plan": {
@@ -654,6 +660,68 @@
    "killzone": "London open",
    "news_next": null,
    "exit_reason": "Tijd verstreken"
+  },
+  {
+   "id": "USDJPY-1798035660",
+   "symbol": "USDJPY",
+   "name": "USD/JPY",
+   "kind": "forex",
+   "side": "long",
+   "type": "INTRADAY",
+   "verdict": "BUY",
+   "entry": 161.8635,
+   "sl": 161.6156,
+   "tp": 162.35929999999996,
+   "tp1": 162.35929999999996,
+   "tp2": 162.60719999999995,
+   "tp3": null,
+   "tp4": null,
+   "risk": 0.24789999999998713,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 75,
+   "current_sl": 161.6156,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.65,
+   "risk_usd": 99.55,
+   "risk_pct": 1.0,
+   "account": 10000.0,
+   "opened_at": "2026-12-23T14:21:00.363255+00:00",
+   "expires_at": "2026-12-24T14:21:00.363255+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "lange onderlont",
+    "groene candle sluit bij de high"
+   ],
+   "zone": {
+    "top": 162.2665,
+    "bottom": 161.7005,
+    "touches": 7
+   },
+   "fib_confluence": false,
+   "session": "Londen, New York",
+   "killzone": "New York open",
+   "news_next": "2026-12-24T01:05:00+00:00"
   }
  ]
 }
