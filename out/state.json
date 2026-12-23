@@ -576,6 +576,70 @@
    "killzone": null,
    "news_next": "2026-12-23T13:30:00+00:00",
    "tp1_at": "2026-12-23T08:08:26.820164+00:00"
+  },
+  {
+   "id": "GER40-1798017222",
+   "symbol": "GER40",
+   "name": "DAX 40",
+   "kind": "index",
+   "side": "long",
+   "type": "SCALP",
+   "verdict": "BUY",
+   "entry": 26266.35,
+   "sl": 26062.9138685,
+   "tp": 26673.222262999996,
+   "tp1": 26673.222262999996,
+   "tp2": 26876.658394499995,
+   "tp3": null,
+   "tp4": null,
+   "risk": 203.43613149999874,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 87,
+   "current_sl": 26062.9138685,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [
+    "Let op: Prijs is al deels weggelopen van de zone"
+   ],
+   "lot": 0.49,
+   "risk_usd": 99.68,
+   "risk_pct": 1.0,
+   "account": 10000.0,
+   "opened_at": "2026-12-23T09:13:42.851277+00:00",
+   "expires_at": "2026-12-23T13:13:42.851277+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "lange onderlont",
+    "groene candle sluit bij de high"
+   ],
+   "zone": {
+    "top": 26165.55,
+    "bottom": 26076.30119,
+    "touches": 8
+   },
+   "fib_confluence": true,
+   "session": "Londen",
+   "killzone": "London open",
+   "news_next": null
   }
  ]
 }
