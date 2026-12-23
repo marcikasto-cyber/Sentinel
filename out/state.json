@@ -524,14 +524,20 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 70,
-   "current_sl": 0.865205,
-   "tp1_hit": false,
+   "current_sl": 0.8655762499999999,
+   "tp1_hit": true,
    "management": [
     {
      "t": "2026-12-23T06:46:01.783197+00:00",
      "action": "Break-even",
      "detail": "Winst +1.32R ≥ 1R; stop naar entry 0.865205",
      "sl": 0.865205
+    },
+    {
+     "t": "2026-12-23T08:08:26.820164+00:00",
+     "action": "Deelwinst op TP1",
+     "detail": "50% verkocht op TP1 (2R); stop naar winstlock +0.5R (0.865576)",
+     "sl": 0.8655762499999999
     }
    ],
    "plan": {
@@ -568,7 +574,8 @@
    "fib_confluence": true,
    "session": "Sydney, New York",
    "killzone": null,
-   "news_next": "2026-12-23T13:30:00+00:00"
+   "news_next": "2026-12-23T13:30:00+00:00",
+   "tp1_at": "2026-12-23T08:08:26.820164+00:00"
   }
  ]
 }
