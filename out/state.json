@@ -609,6 +609,12 @@
      "action": "Structuurbeveiliging",
      "detail": "Stop naar laatste swingbodem 26322.4 (0.5×ATR buffer)",
      "sl": 26322.373062861592
+    },
+    {
+     "t": "2026-12-23T13:26:55.283810+00:00",
+     "action": "Gesloten: Tijd verstreken",
+     "detail": "Resultaat +0.41R — op 26350.5 (+0.41R)",
+     "sl": 26322.373062861592
     }
    ],
    "plan": {
@@ -630,10 +636,10 @@
    "account": 10000.0,
    "opened_at": "2026-12-23T09:13:42.851277+00:00",
    "expires_at": "2026-12-23T13:13:42.851277+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "EXPIRED",
+   "close_price": 26350.45,
+   "closed_at": "2026-12-23T13:26:55.283810+00:00",
+   "r_result": 0.41,
    "patterns": [
     "lange onderlont",
     "groene candle sluit bij de high"
@@ -646,7 +652,8 @@
    "fib_confluence": true,
    "session": "Londen",
    "killzone": "London open",
-   "news_next": null
+   "news_next": null,
+   "exit_reason": "Tijd verstreken"
   }
  ]
 }
