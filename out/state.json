@@ -524,9 +524,16 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 70,
-   "current_sl": 0.8644625,
+   "current_sl": 0.865205,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-23T06:46:01.783197+00:00",
+     "action": "Break-even",
+     "detail": "Winst +1.32R ≥ 1R; stop naar entry 0.865205",
+     "sl": 0.865205
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
