@@ -109,10 +109,12 @@ Optioneel Telegram: omgevingsvariabelen `TELEGRAM_BOT_TOKEN` en `TELEGRAM_CHAT_I
 
 ## Configuratie (`trading_agent/config.json`)
 
-- `account_size_usd` (10.000), `risk_per_trade_pct` (0,5),
-- Geen dagstop en geen daglimiet per instrument: de agents gaan door met signalen, ook na een verliesdag. Op één instrument mogen meerdere signalen open staan, maar elke stijl (swing, intraday, scalp, pip-scalp) maar één keer tegelijk.
-- `scalp`: `stop_atr_mult` (1,0) en `max_stop_atr_mult` (1,5): de stop van een scalp ligt tussen 1× en 1,5× ATR(5M) van de entry. Is de zone breder, dan komt er geen scalp.
-  `max_total_open_risk_pct` (3,0)
+- `account_size_usd` (10.000), `risk_per_trade_pct` (0,5)
+- Geen dagstop, geen daglimiet per instrument en geen plafond op het totale open risico: de
+  agents gaan door met signalen, ook na een verliesdag. Op één instrument mogen meerdere signalen open staan, maar elke stijl
+  (swing, intraday, scalp, pip-scalp) maar één keer tegelijk.
+- `scalp`: `stop_atr_mult` (1,0) en `max_stop_atr_mult` (1,5): de stop van een scalp
+  ligt tussen 1× en 1,5× ATR(5M) van de entry. Is de zone breder, dan komt er geen scalp.
 - `min_quality_score` (70), `min_rr` (2,0)
 - `management`: `be_trigger_r` (1,0), `structure_trigger_r` (0,5), `tp1_r` (2,0),
   `tp2_r` (3,0), `tp1_partial_pct` (50), `tp1_lock_r` (0,5), `trail_atr` (1,5),
