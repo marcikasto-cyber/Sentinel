@@ -335,7 +335,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-23T13:30:00+00:00",
-   "last_checked_at": "2026-12-24T19:43:10.066044+00:00"
+   "last_checked_at": "2026-12-24T21:14:40.380156+00:00"
   },
   {
    "id": "USDCAD-1797926488",
@@ -942,7 +942,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-24T19:43:10.066044+00:00"
+   "last_checked_at": "2026-12-24T21:14:40.380156+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1013,6 +1013,131 @@
    "news_next": null,
    "last_checked_at": "2026-12-24T18:52:30.572355+00:00",
    "exit_reason": "Tijd verstreken"
+  },
+  {
+   "id": "EURUSD-1798146880",
+   "symbol": "EURUSD",
+   "name": "EUR/USD",
+   "kind": "forex",
+   "side": "short",
+   "type": "INTRADAY",
+   "verdict": "SELL",
+   "entry": 1.070385,
+   "sl": 1.0722770000000001,
+   "tp": 1.0666009999999995,
+   "tp1": 1.0666009999999995,
+   "tp2": 1.0647089999999992,
+   "tp3": null,
+   "tp4": null,
+   "risk": 0.0018920000000002268,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 70,
+   "current_sl": 1.0722770000000001,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.26,
+   "risk_usd": 49.19,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-24T21:14:40.380156+00:00",
+   "expires_at": "2026-12-25T21:14:40.380156+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "bearish engulfing"
+   ],
+   "zone": {
+    "top": 1.071965,
+    "bottom": 1.069885,
+    "touches": 3
+   },
+   "fib_confluence": true,
+   "session": "Sydney, New York",
+   "killzone": null,
+   "news_next": null
+  },
+  {
+   "id": "GBPUSD-1798146880",
+   "symbol": "GBPUSD",
+   "name": "GBP/USD",
+   "kind": "forex",
+   "side": "short",
+   "type": "INTRADAY",
+   "verdict": "SELL",
+   "entry": 1.278975,
+   "sl": 1.282262,
+   "tp": 1.272401,
+   "tp1": 1.272401,
+   "tp2": 1.2691139999999999,
+   "tp3": null,
+   "tp4": null,
+   "risk": 0.00328700000000004,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 78,
+   "current_sl": 1.282262,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [
+    "Let op: Prijs is al deels weggelopen van de zone"
+   ],
+   "lot": 0.15,
+   "risk_usd": 49.31,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-24T21:14:40.380156+00:00",
+   "expires_at": "2026-12-25T21:14:40.380156+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "bearish engulfing",
+    "rode candle sluit bij de low"
+   ],
+   "zone": {
+    "top": 1.281815,
+    "bottom": 1.278835,
+    "touches": 4
+   },
+   "fib_confluence": true,
+   "session": "Sydney, New York",
+   "killzone": null,
+   "news_next": null
   }
  ]
 }
