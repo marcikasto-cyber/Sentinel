@@ -12,7 +12,7 @@ Pip-scalp: vaste pip-doelen (20/40/60, 100 als uitzondering) met deelwinsten;
 na het eerste doel gaat de stop naar entry, daarna naar het vorige doel.
 Ook hier gaat de stop nooit terug. Rekenkundige uitvoering zit in code.
 """
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from .. import indicators as ind
 
@@ -53,6 +53,43 @@ def r_multiple(sig, price):
     if not risk:
         return 0.0
     return (price - sig["entry"]) / risk if sig["side"] == "long" else (sig["entry"] - price) / risk
+
+
+def _utc(value):
+    """Zet een tijdstip om naar een tijdzone-bewuste datetime in UTC."""
+    dt = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _range_since(candles, since, price, strict=False):
+    """Laagste low en hoogste high sinds de vorige controle, plus de huidige prijs.
+
+    Zo wordt een stop of doel ook gezien als de prijs er tussen twee scans door
+    schoot en terugkwam (een 'wick'). Zonder nieuwe candles is het bereik gelijk
+    aan de prijs. Bij de eerste controle (`strict`) tellen alleen candles die na
+    het openen van het signaal zijn begonnen.
+    """
+    low = high = None
+    if candles and since is not None:
+        step = timedelta(0)
+        if len(candles) >= 2 and candles[-1].get("t") and candles[-2].get("t"):
+            step = candles[-1]["t"] - candles[-2]["t"]
+        for c in candles:
+            t = c.get("t")
+            if t is None:
+                continue
+            if strict:
+                if t < since:
+                    continue
+            elif t + step < since:
+                continue
+            low = c["l"] if low is None else min(low, c["l"])
+            high = c["h"] if high is None else max(high, c["h"])
+    if low is None:
+        return price, price
+    return min(low, price), max(high, price)
 
 
 def _log(sig, now, action, detail):
@@ -152,10 +189,12 @@ def _exit_pips(sig, price, now, reason, plan):
     return sig
 
 
-def _update_pips(sig, price, now, plan):
+def _update_pips(sig, price, now, plan, low=None, high=None):
     """Trade Manager voor pip-scalp: deelwinsten op de pip-doelen, stop schuift mee."""
     if sig.get("status") != "OPEN":
         return sig
+    low = price if low is None else low
+    high = price if high is None else high
     side = sig["side"]
     entry = sig["entry"]
     targets = plan.get("targets") or []
@@ -169,8 +208,8 @@ def _update_pips(sig, price, now, plan):
 
     sl = sig["current_sl"]
     final = targets[-1]
-    stop_hit = price <= sl if side == "long" else price >= sl
-    final_hit = price >= final["price"] if side == "long" else price <= final["price"]
+    stop_hit = low <= sl if side == "long" else high >= sl
+    final_hit = high >= final["price"] if side == "long" else low <= final["price"]
 
     # 1. Beschermende stop of laatste doel
     if stop_hit:
@@ -183,7 +222,7 @@ def _update_pips(sig, price, now, plan):
         lbl = tgt["label"]
         if lbl in sig["hit_targets"]:
             continue
-        reached = price >= tgt["price"] if side == "long" else price <= tgt["price"]
+        reached = high >= tgt["price"] if side == "long" else low <= tgt["price"]
         if not reached:
             break
         sig["hit_targets"].append(lbl)
@@ -223,8 +262,20 @@ def update_signal(sig, price, now, candles, atr_val, cfg=None):
         for k, v in cfg["management"].items():
             plan.setdefault(k, v)
 
+    # Bereik sinds de vorige controle: vangt ook een stop of doel dat tussen
+    # twee scans werd geraakt en daarna terugkwam.
+    stamp = sig.get("last_checked_at") or sig.get("opened_at")
+    since = None
+    if stamp:
+        try:
+            since = _utc(stamp)
+        except (TypeError, ValueError):
+            since = None
+    low, high = _range_since(candles, since, price, strict=not sig.get("last_checked_at"))
+    sig["last_checked_at"] = now.isoformat()
+
     if plan.get("mode") == "pips":
-        return _update_pips(sig, price, now, plan)
+        return _update_pips(sig, price, now, plan, low, high)
 
     if "tp1" not in sig:
         sig["tp1"] = sig.get("tp", entry + plan["tp1_r"] * risk if side == "long"
@@ -241,18 +292,18 @@ def update_signal(sig, price, now, candles, atr_val, cfg=None):
 
     # 1. Uitstappen: beschermende stop of TP2
     if side == "long":
-        if price <= sl:
+        if low <= sl:
             return _exit(sig, sl, now, "sl", plan)
-        if price >= tp2:
+        if high >= tp2:
             return _exit(sig, tp2, now, "tp2", plan)
     else:
-        if price >= sl:
+        if high >= sl:
             return _exit(sig, sl, now, "sl", plan)
-        if price <= tp2:
+        if low <= tp2:
             return _exit(sig, tp2, now, "tp2", plan)
 
     # 2. Deelwinst op TP1 + winstlock
-    hit_tp1 = price >= tp1 if side == "long" else price <= tp1
+    hit_tp1 = high >= tp1 if side == "long" else low <= tp1
     if not sig["tp1_hit"] and hit_tp1:
         sig["tp1_hit"] = True
         sig["tp1_at"] = now.isoformat()
