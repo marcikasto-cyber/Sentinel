@@ -1,8 +1,6 @@
 {
   "account_size_usd": 10000,
-  "risk_per_trade_pct": 1.0,
-  "max_signals_per_symbol_per_day": 2,
-  "max_total_open_risk_pct": 3.0,
+  "risk_per_trade_pct": 0.5,
   "news": {
     "blackout_minutes": 30,
     "strict_if_unavailable": true,
@@ -563,6 +561,10 @@
   ],
   "min_quality_score": 70,
   "min_rr": 2.0,
+  "scalp": {
+    "stop_atr_mult": 1.0,
+    "max_stop_atr_mult": 1.5
+  },
   "management": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
