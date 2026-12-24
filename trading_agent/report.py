@@ -90,7 +90,7 @@ def build_console(result):
     day = result.get("daily") or {}
     if day:
         lines.append(f"Dagresultaat: {day['r_today']:+.2f}R vandaag (stopt geen nieuwe signalen)")
-    lines.append(f"Signalen: {st['open']} open | gesloten {st['closed']} | winrate {st['win_rate']} | "
+    lines.append(f"Signalen: {st['open']} open | gesloten {st['closed']} | winrate {st['win_rate']} | break-even {st.get('be', 0)} | totaal R {st['total_r']}")
     return "\n".join(lines)
 
 
