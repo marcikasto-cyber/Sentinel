@@ -334,7 +334,8 @@
    "fib_confluence": false,
    "session": "Tokio, Londen",
    "killzone": "London open",
-   "news_next": "2026-12-23T13:30:00+00:00"
+   "news_next": "2026-12-23T13:30:00+00:00",
+   "last_checked_at": "2026-12-24T10:37:53.160099+00:00"
   },
   {
    "id": "USDCAD-1797926488",
@@ -694,7 +695,14 @@
    "quality": 75,
    "current_sl": 161.6156,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-24T10:37:53.160099+00:00",
+     "action": "Gesloten: Stop geraakt",
+     "detail": "Resultaat -1.00R — op 161.616 (-1.00R)",
+     "sl": 161.6156
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -712,10 +720,10 @@
    "account": 10000.0,
    "opened_at": "2026-12-23T14:21:00.363255+00:00",
    "expires_at": "2026-12-24T14:21:00.363255+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "LOSS",
+   "close_price": 161.6156,
+   "closed_at": "2026-12-24T10:37:53.160099+00:00",
+   "r_result": -1.0,
    "patterns": [
     "lange onderlont",
     "groene candle sluit bij de high"
@@ -728,7 +736,9 @@
    "fib_confluence": false,
    "session": "Londen, New York",
    "killzone": "New York open",
-   "news_next": "2026-12-24T01:05:00+00:00"
+   "news_next": "2026-12-24T01:05:00+00:00",
+   "last_checked_at": "2026-12-24T10:37:53.160099+00:00",
+   "exit_reason": "Stop geraakt"
   },
   {
    "id": "GBPUSD-1798058148",
@@ -756,7 +766,14 @@
    "quality": 90,
    "current_sl": 1.27793375,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-24T10:37:53.160099+00:00",
+     "action": "Gesloten: Stop geraakt",
+     "detail": "Resultaat -1.00R — op 1.27793 (-1.00R)",
+     "sl": 1.27793375
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -774,10 +791,10 @@
    "account": 10000.0,
    "opened_at": "2026-12-23T20:35:48.455479+00:00",
    "expires_at": "2026-12-24T20:35:48.455479+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "LOSS",
+   "close_price": 1.27793375,
+   "closed_at": "2026-12-24T10:37:53.160099+00:00",
+   "r_result": -1.0,
    "patterns": [
     "lange bovenlont",
     "rode candle sluit bij de low"
@@ -790,6 +807,69 @@
    "fib_confluence": true,
    "session": "Sydney, New York",
    "killzone": null,
+   "news_next": null,
+   "last_checked_at": "2026-12-24T10:37:53.160099+00:00",
+   "exit_reason": "Stop geraakt"
+  },
+  {
+   "id": "USDJPY-1798108673",
+   "symbol": "USDJPY",
+   "name": "USD/JPY",
+   "kind": "forex",
+   "side": "long",
+   "type": "SCALP",
+   "verdict": "BUY",
+   "entry": 161.9735,
+   "sl": 161.571,
+   "tp": 162.7785,
+   "tp1": 162.7785,
+   "tp2": 163.181,
+   "tp3": null,
+   "tp4": null,
+   "risk": 0.4025000000000034,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 80,
+   "current_sl": 161.571,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.4,
+   "risk_usd": 99.4,
+   "risk_pct": 1.0,
+   "account": 10000.0,
+   "opened_at": "2026-12-24T10:37:53.160099+00:00",
+   "expires_at": "2026-12-24T14:37:53.160099+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "lange onderlont"
+   ],
+   "zone": {
+    "top": 161.9735,
+    "bottom": 161.6235,
+    "touches": 8
+   },
+   "fib_confluence": true,
+   "session": "Londen",
+   "killzone": "London open",
    "news_next": null
   }
  ]
