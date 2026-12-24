@@ -86,7 +86,7 @@ def build_console(result):
             extra = " | " + (a.get("note") or a.get("reason") or "")
         lines.append(f"  {a['symbol']:<7} {fmt(a['kind'], a['symbol'], a['price']):>10}  "
                      f"{a['status']:<16}{extra}")
-        st = result["stats"]
+    st = result["stats"]
     day = result.get("daily") or {}
     if day:
         lines.append(f"Dagresultaat: {day['r_today']:+.2f}R vandaag (stopt geen nieuwe signalen)")
