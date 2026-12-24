@@ -87,8 +87,10 @@ def build_console(result):
         lines.append(f"  {a['symbol']:<7} {fmt(a['kind'], a['symbol'], a['price']):>10}  "
                      f"{a['status']:<16}{extra}")
     st = result["stats"]
-    lines.append(f"Signalen: {st['open']} open | gesloten {st['closed']} | winrate {st['win_rate']} | "
-                 f"break-even {st.get('be', 0)} | totaal R {st['total_r']}")
+    day = result.get("daily") or {}
+    if day:
+        lines.append(f"Dagresultaat: {day['r_today']:+.2f}R vandaag (stopt geen nieuwe signalen)")
+    lines.append(f"Signalen: {st['open']} open | gesloten {st['closed']} | winrate {st['win_rate']} | break-even {st.get('be', 0)} | totaal R {st['total_r']}")
     return "\n".join(lines)
 
 
@@ -99,6 +101,9 @@ def build_markdown(result, cfg):
     out = [f"# SENTINEL-team-signalen — {now.strftime('%d-%m-%Y %H:%M')} UTC ({nl_time(result['generated_at'])} NL)", ""]
     out.append(f"- Sessies: {', '.join(s['active']) or 'geen'} | markt: {'open' if s['market_open'] else 'gesloten'}")
     out.append(f"- Rekening: ${result['account']:,.0f} | risico per trade: {result['risk_pct']}%")
+    day = result.get("daily") or {}
+    if day:
+        out.append(f"- Dagresultaat: {day['r_today']:+.2f}R vandaag — stopt geen nieuwe signalen")
     out.append(f"- Nieuwsbron: {result['news']['source']}")
     out.append("")
     sigs = [a for a in result["instruments"] if a.get("signal")]
@@ -833,7 +838,7 @@ footer{{margin-top:26px;color:#5f7389;font-size:11.5px;line-height:1.6}}
 <div class="tblwrap">{_signals_table(result['signals'])}</div>
 <footer>
 Werking: de SENTINEL-orkestrator co\u00f6rdineert 5 agentrollen: Marktanalist (D1/4H/1H/30M/15M/5M), Entry-specialist (zone, afwijzing, bevestiging, timing), Risk-manager (SL, TP1, TP2, RR, risico), Independent Reviewer (tegenargumenten, vetorecht) en Trade-manager (open posities).<br>
-Alle vier de stijlen worden bij elke scan onderzocht: Swing (D1-zone, 4H-entry), Intraday (4H-zone, 1H-entry, trend 1D/4H/30M), Scalp (15M-zone, 5M-entry, bevestiging 1H/30M; alleen in een killzone) en Pip-scalp (15M-zone, 5M-entry, trend 1H, bevestiging 4H/30M; alleen in een killzone, alleen XAUUSD/EURUSD/GBPUSD/USDJPY; doelen 20/40/60 pips en 100 pips alleen als uitzondering bij extra ruimte; geldig 2 uur; kwaliteit \u2265 {pip_q}/100). De markt bepaalt welke stijl doorkomt. Geen complete setup met kwaliteit \u2265 {int(cfg.get('min_quality_score', 70))}/100 (pip-scalp \u2265 {pip_q}/100) = NO TRADE. Risk:reward swing/intraday/scalp TP1 1:2, TP2 1:3 \u00b7 pip-scalp: vaste pip-doelen \u00b7 risico {result['risk_pct']}% per trade \u00b7 nieuwsblokkade \u00b1{cfg['news']['blackout_minutes']} min.<br>
+Alle vier de stijlen worden bij elke scan onderzocht: Swing (D1-zone, 4H-entry), Intraday (4H-zone, 1H-entry, trend 1D/4H/30M), Scalp (15M-zone, 5M-entry, bevestiging 1H/30M; alleen in een killzone) en Pip-scalp (15M-zone, 5M-entry, trend 1H, bevestiging 4H/30M; alleen in een killzone, alleen XAUUSD/EURUSD/GBPUSD/USDJPY; doelen 20/40/60 pips en 100 pips alleen als uitzondering bij extra ruimte; geldig 2 uur; kwaliteit \u2265 {pip_q}/100). De markt bepaalt welke stijl doorkomt. Geen complete setup met kwaliteit \u2265 {int(cfg.get('min_quality_score', 70))}/100 (pip-scalp \u2265 {pip_q}/100) = NO TRADE. Risk:reward swing/intraday/scalp TP1 1:2, TP2 1:3 \u00b7 pip-scalp: vaste pip-doelen \u00b7 risico {result['risk_pct']}% per trade · geen dagstop · per instrument meer stijlen naast elkaar · nieuwsblokkade \u00b1{cfg['news']['blackout_minutes']} min.<br>
 Geen martingale, geen grid, geen averaging down: \u00e9\u00e9n positie per instrument, vaste risicogrootte per trade en de stop gaat nooit omlaag.<br>
 Trade management: break-even bij +{cfg['management']['be_trigger_r']:g}R, {cfg['management']['tp1_partial_pct']}% deelwinst op TP1 ({cfg['management']['tp1_r']:g}R) met stop naar +{cfg['management']['tp1_lock_r']:g}R, daarna trailing {cfg['management']['trail_atr']:g}\u00d7ATR en structuur tot TP2 ({cfg['management']['tp2_r']:g}R).<br>
 Pip-scalp-beheer: deelwinst op elk pip-doel; na TP1 gaat de stop naar entry en daarna naar het vorige doel; het laatste doel sluit de rest; maximaal 2 uur geldig.<br>

@@ -33,6 +33,13 @@ def style_of(type_name):
     return None
 
 
+def scalp_stop_bounds(atr5, stop_atr_mult, max_stop_atr_mult):
+    """Grenzen voor de stopafstand van een scalp, op basis van ATR(5M)."""
+    if not atr5 or atr5 <= 0:
+        return None, None
+    return atr5 * stop_atr_mult, atr5 * max_stop_atr_mult
+
+
 def evaluate(ctx, style, cfg):
     inst = ctx["inst"]
     tf = ctx["tf"]
@@ -145,6 +152,26 @@ def evaluate(ctx, style, cfg):
     sig["fib_confluence"] = fib_ok
     sig["min_quality"] = min_q
 
+    # Scalp: stop tussen 1× en 1,5× ATR(5M) van de entry. Breder = geen scalp.
+    sc = cfg.get("scalp") or {}
+    if style["type"] == "SCALP":
+        atr5 = tf[style["entry_tf"]].get("atr") or 0.0
+        min_mult = float(sc.get("stop_atr_mult", 1.0))
+        max_mult = float(sc.get("max_stop_atr_mult", 1.5))
+        min_dist, max_dist = scalp_stop_bounds(atr5, min_mult, max_mult)
+        if max_dist and sig["risk"] > max_dist + 1e-12:
+            detail = (f"stop {engine.fmt_price(sig['risk'], inst)} is meer dan {max_mult:g}×ATR 5M "
+                      f"({engine.fmt_price(max_dist, inst)}); zone te breed voor een scalp")
+            checks.append({"label": "Scalp-afstand", "ok": False, "detail": detail})
+            res.update(stage="zone", rank=1, reason="Zone te breed voor een scalp: " + detail)
+            return res
+        if min_dist and sig["risk"] < min_dist:
+            ent = sig["entry"]
+            sig["sl"] = ent - min_dist if side == "long" else ent + min_dist
+            sig["risk"] = min_dist
+            sig["tp"] = ent + 2 * min_dist if side == "long" else ent - 2 * min_dist
+            sig["rr"] = 2.0
+
     # Pip-scalp: stop achter de zone én minimaal de ingestelde ATR-buffer op 5M.
     if is_pip:
         atr5 = tf[style["entry_tf"]].get("atr") or 0.0
@@ -159,6 +186,9 @@ def evaluate(ctx, style, cfg):
                    f"(buffer {engine.fmt_price(sig['buffer'], inst)})")
     if is_pip:
         stop_detail += f"; min. {float(pc.get('stop_atr_mult', 1.0)):g}×ATR 5M"
+    elif style["type"] == "SCALP":
+        stop_detail += (f"; scalp-stop {float(sc.get('stop_atr_mult', 1.0)):g}–"
+                        f"{float(sc.get('max_stop_atr_mult', 1.5)):g}×ATR 5M")
     checks.append({"label": "Stop voorbij de zone", "ok": True, "detail": stop_detail})
 
     # ---------- kwaliteitsscore (echte 0-100 schaal) ----------
@@ -212,3 +242,4 @@ def best_idea(ideas):
     """Beste idee voor de wacht-uitleg: verst gevorderd, dan swing > intraday > pip-scalp > scalp."""
     order = {"SWING": 3, "INTRADAY": 2, "PIPSCALP": 1, "SCALP": 0}
     return max(ideas, key=lambda i: (i["rank"], order.get(i["type"], 0)))
+
