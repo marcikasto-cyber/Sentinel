@@ -84,6 +84,30 @@ def stats_of(state):
     }
 
 
+def daily_r(state, now):
+    """Som van de resultaten (in R) van signalen die vandaag (UTC) zijn gesloten."""
+    total = 0.0
+    for s in state["signals"]:
+        if s.get("status") not in ("WIN", "LOSS", "BE", "EXPIRED"):
+            continue
+        closed = s.get("closed_at")
+        if not closed:
+            continue
+        try:
+            closed_date = datetime.fromisoformat(closed).astimezone(timezone.utc).date()
+        except (TypeError, ValueError):
+            continue
+        if closed_date == now.date():
+            total += float(s.get("r_result") or 0.0)
+    return round(total, 2)
+
+
+def open_same_style(state, symbol, style):
+    """Open signaal op hetzelfde instrument met dezelfde stijl, of None."""
+    return next((s for s in state["signals"] if s["symbol"] == symbol
+                 and s["status"] == "OPEN" and s.get("type") == style), None)
+
+
 def _notify_telegram(text):
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     chat = os.environ.get("TELEGRAM_CHAT_ID")
@@ -135,6 +159,9 @@ def run_scan(cfg, now=None, notify=False, quiet=False):
     # 1. Open posities bijwerken (Trade Manager)
     update_open_signals(state, ctx_by_symbol, cfg, now)
 
+    # 1b. Dagresultaat is alleen informatie: het stopt geen nieuwe signalen.
+    day_r = daily_r(state, now)
+
     # 2. Poorten en nieuwe signalen
     new_signals = []
     for a in analyses:
@@ -152,24 +179,15 @@ def run_scan(cfg, now=None, notify=False, quiet=False):
 
         if a.get("signal") and a["status_kind"] == "signal":
             sig = a["signal"]
-            today = sum(1 for s in state["signals"] if s["symbol"] == sym
-                        and datetime.fromisoformat(s["opened_at"]).date() == now.date())
-            open_risk = sum(float(s.get("risk_pct", 0)) for s in state["signals"] if s["status"] == "OPEN")
+            # Een tweede signaal op hetzelfde instrument mag, maar alleen in een andere stijl.
+            same_style = open_same_style(state, sym, sig["type"])
             sizing = risk_mod.position_size(inst, sig["entry"], sig["risk"], account, risk_pct)
             a["sizing"] = sizing
-            if open_sig is not None:
+            if same_style is not None:
                 a["signal"] = None
-                a["status"], a["status_kind"], a["verdict"] = "LOPEND SIGNAAL", "open", "NO TRADE"
-                a["note"] = "Er loopt al een signaal op dit instrument. Geen tweede signaal."
-            elif today >= int(cfg["max_signals_per_symbol_per_day"]):
-                a["signal"] = None
-                a["status"], a["status_kind"], a["verdict"] = "DAGLIMIET BEREIKT", "blocked", "NO TRADE"
-                a["note"] = f"Maximaal {cfg['max_signals_per_symbol_per_day']} signalen per dag per instrument."
-            elif open_risk + risk_pct > float(cfg["max_total_open_risk_pct"]) + 1e-9:
-                a["signal"] = None
-                a["status"], a["status_kind"], a["verdict"] = "RISICOLIMIET BEREIKT", "blocked", "NO TRADE"
-                a["note"] = (f"Totaal open risico is {open_risk:.1f}%. "
-                             f"Plafond is {cfg['max_total_open_risk_pct']}%.")
+                a["status"], a["status_kind"], a["verdict"] = "LOOPT AL (ZELFDE STIJL)", "open", "NO TRADE"
+                a["note"] = (f"Er loopt al een {sig['type']}-signaal op dit instrument. "
+                             f"Een tweede signaal mag, maar dan in een andere stijl.")
             elif not sizing["ok"]:
                 a["candidate"] = sig
                 a["signal"] = None
@@ -219,6 +237,7 @@ def run_scan(cfg, now=None, notify=False, quiet=False):
         "session": sess_mod.session_info(now, "forex"),
         "news": {"source": cal_src, "available": cal_ok},
         "account": account, "risk_pct": risk_pct,
+        "daily": {"r_today": day_r},
         "instruments": analyses, "signals": state["signals"], "stats": stats,
         "new_signals": [s["id"] for s in new_signals],
     }
