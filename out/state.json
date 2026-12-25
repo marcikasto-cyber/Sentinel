@@ -335,7 +335,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-23T13:30:00+00:00",
-   "last_checked_at": "2026-12-25T01:25:20.321015+00:00"
+   "last_checked_at": "2026-12-25T08:00:17.261903+00:00"
   },
   {
    "id": "USDCAD-1797926488",
@@ -942,7 +942,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-25T01:25:20.321015+00:00"
+   "last_checked_at": "2026-12-25T08:00:17.261903+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1074,7 +1074,7 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": null,
-   "last_checked_at": "2026-12-25T01:25:20.321015+00:00"
+   "last_checked_at": "2026-12-25T08:00:17.261903+00:00"
   },
   {
    "id": "GBPUSD-1798146880",
@@ -1139,7 +1139,7 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": null,
-   "last_checked_at": "2026-12-25T01:25:20.321015+00:00"
+   "last_checked_at": "2026-12-25T08:00:17.261903+00:00"
   },
   {
    "id": "GBPJPY-1798161920",
@@ -1203,7 +1203,8 @@
    "fib_confluence": false,
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
-   "news_next": null
+   "news_next": null,
+   "last_checked_at": "2026-12-25T08:00:17.261903+00:00"
   }
  ]
 }
