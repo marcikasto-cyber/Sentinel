@@ -335,7 +335,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-23T13:30:00+00:00",
-   "last_checked_at": "2026-12-25T20:55:37.010725+00:00"
+   "last_checked_at": "2026-12-26T00:00:30.737523+00:00"
   },
   {
    "id": "USDCAD-1797926488",
@@ -942,7 +942,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-25T20:55:37.010725+00:00"
+   "last_checked_at": "2026-12-26T00:00:30.737523+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1040,7 +1040,14 @@
    "quality": 70,
    "current_sl": 1.0722770000000001,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-26T00:00:30.737523+00:00",
+     "action": "Gesloten: Tijd verstreken",
+     "detail": "Resultaat -0.03R — op 1.07045 (-0.03R)",
+     "sl": 1.0722770000000001
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -1058,10 +1065,10 @@
    "account": 10000.0,
    "opened_at": "2026-12-24T21:14:40.380156+00:00",
    "expires_at": "2026-12-25T21:14:40.380156+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "EXPIRED",
+   "close_price": 1.070445,
+   "closed_at": "2026-12-26T00:00:30.737523+00:00",
+   "r_result": -0.03,
    "patterns": [
     "bearish engulfing"
    ],
@@ -1074,7 +1081,8 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": null,
-   "last_checked_at": "2026-12-25T20:55:37.010725+00:00"
+   "last_checked_at": "2026-12-26T00:00:30.737523+00:00",
+   "exit_reason": "Tijd verstreken"
   },
   {
    "id": "GBPUSD-1798146880",
@@ -1102,7 +1110,14 @@
    "quality": 78,
    "current_sl": 1.282262,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-26T00:00:30.737523+00:00",
+     "action": "Gesloten: Tijd verstreken",
+     "detail": "Resultaat +0.02R — op 1.27893 (+0.02R)",
+     "sl": 1.282262
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -1122,10 +1137,10 @@
    "account": 10000.0,
    "opened_at": "2026-12-24T21:14:40.380156+00:00",
    "expires_at": "2026-12-25T21:14:40.380156+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "EXPIRED",
+   "close_price": 1.278925,
+   "closed_at": "2026-12-26T00:00:30.737523+00:00",
+   "r_result": 0.02,
    "patterns": [
     "bearish engulfing",
     "rode candle sluit bij de low"
@@ -1139,7 +1154,8 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": null,
-   "last_checked_at": "2026-12-25T20:55:37.010725+00:00"
+   "last_checked_at": "2026-12-26T00:00:30.737523+00:00",
+   "exit_reason": "Tijd verstreken"
   },
   {
    "id": "GBPJPY-1798161920",
@@ -1204,7 +1220,7 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-25T20:55:37.010725+00:00"
+   "last_checked_at": "2026-12-26T00:00:30.737523+00:00"
   }
  ]
 }
