@@ -186,7 +186,9 @@
    "session": "Sydney",
    "killzone": null,
    "news_next": "2026-12-23T13:30:00+00:00",
-   "exit_reason": "Tijd verstreken"
+   "exit_reason": "Tijd verstreken",
+   "unreliable": true,
+   "unreliable_reason": "verlopen, maar pas 191 min later afgesloten (scan gemist)"
   },
   {
    "id": "XAUUSD-1797840029",
@@ -429,7 +431,9 @@
    "killzone": "London open",
    "news_next": "2026-12-23T13:30:00+00:00",
    "tp1_at": "2026-12-22T13:27:31.984408+00:00",
-   "exit_reason": "Tijd verstreken"
+   "exit_reason": "Tijd verstreken",
+   "unreliable": true,
+   "unreliable_reason": "verlopen, maar pas 86 min later afgesloten (scan gemist)"
   },
   {
    "id": "BTCUSD-1797946051",
@@ -1082,7 +1086,9 @@
    "killzone": null,
    "news_next": null,
    "last_checked_at": "2026-12-26T00:00:30.737523+00:00",
-   "exit_reason": "Tijd verstreken"
+   "exit_reason": "Tijd verstreken",
+   "unreliable": true,
+   "unreliable_reason": "entryprijs uit oude 1H-candle (20:00-21:00 UTC), niet de live prijs; afgesloten terwijl de markt dicht was (weekend); verlopen, maar pas 166 min later afgesloten (scan gemist)"
   },
   {
    "id": "GBPUSD-1798146880",
@@ -1155,7 +1161,9 @@
    "killzone": null,
    "news_next": null,
    "last_checked_at": "2026-12-26T00:00:30.737523+00:00",
-   "exit_reason": "Tijd verstreken"
+   "exit_reason": "Tijd verstreken",
+   "unreliable": true,
+   "unreliable_reason": "entryprijs uit oude 1H-candle (20:00-21:00 UTC), niet de live prijs; afgesloten terwijl de markt dicht was (weekend); verlopen, maar pas 166 min later afgesloten (scan gemist)"
   },
   {
    "id": "GBPJPY-1798161920",
@@ -1220,7 +1228,9 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-26T10:55:52.472728+00:00"
+   "last_checked_at": "2026-12-26T10:55:52.472728+00:00",
+   "unreliable": true,
+   "unreliable_reason": "geopend op Eerste Kerstdag met oude koersdata (laatste data 24-12 21:55 UTC); geopend terwijl de markt dicht was (vroege sluiting (17:00 New York))"
   }
  ]
 }
