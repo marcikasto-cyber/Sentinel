@@ -10,7 +10,9 @@ from datetime import datetime, timedelta, timezone
 
 from . import data as data_mod
 from . import engine
+from . import gates
 from . import news as news_mod
+from . import reliability
 from . import report
 from . import risk as risk_mod
 from . import sessions as sess_mod
@@ -64,11 +66,10 @@ def update_open_signals(state, ctx_by_symbol, cfg, now):
         tfn = ENTRY_TF.get(sig.get("type"), "1H")
         candles = ctx["tf"][tfn]["candles"]
         atr_val = ctx["tf"][tfn]["atr"]
-        trade_manager.update_signal(sig, ctx["price"], now, candles, atr_val, cfg)
+        trade_manager.update_signal(sig, ctx["price"], now, candles, atr_val, cfg, raw=ctx.get("raw"))
 
 
-def stats_of(state):
-    closed = [s for s in state["signals"] if s["status"] in ("WIN", "LOSS", "BE", "EXPIRED")]
+def _stats_block(closed):
     wins = sum(1 for s in closed if s["status"] == "WIN")
     losses = sum(1 for s in closed if s["status"] == "LOSS")
     be = sum(1 for s in closed if s["status"] == "BE")
@@ -80,8 +81,26 @@ def stats_of(state):
         "win_rate": round(100.0 * wins / decided, 1) if decided else None,
         "total_r": total_r,
         "avg_r": round(total_r / len(closed), 2) if closed else None,
-        "open": sum(1 for s in state["signals"] if s["status"] == "OPEN"),
     }
+
+
+def stats_of(state):
+    """Statistieken: alles (historie blijft) én zonder onbetrouwbare trades."""
+    closed = [s for s in state["signals"] if s["status"] in ("WIN", "LOSS", "BE", "EXPIRED")]
+    reliable_closed = []
+    unreliable_closed = []
+    for s in closed:
+        bad, _ = reliability.is_unreliable(s)
+        (unreliable_closed if bad else reliable_closed).append(s)
+    all_stats = _stats_block(closed)
+    rel_stats = _stats_block(reliable_closed)
+    all_stats["open"] = sum(1 for s in state["signals"] if s["status"] == "OPEN")
+    all_stats["unreliable"] = {
+        "closed": len(unreliable_closed),
+        "total_r": round(sum(s.get("r_result") or 0 for s in unreliable_closed), 2),
+    }
+    all_stats["without_unreliable"] = rel_stats
+    return all_stats
 
 
 def daily_r(state, now):
@@ -133,9 +152,11 @@ def run_scan(cfg, now=None, notify=False, quiet=False):
     fetched = data_mod.fetch_all(cfg["instruments"])
 
     state = load_state()
+    reliability.annotate(state)
 
     analyses = []
     ctx_by_symbol = {}
+    gate_by_symbol = {}
     for inst in cfg["instruments"]:
         sym = inst["symbol"]
         f = fetched[sym]
@@ -145,6 +166,8 @@ def run_scan(cfg, now=None, notify=False, quiet=False):
                              "verdict": "NO TRADE", "status_kind": "none",
                              "checks": [], "agents": [], "signal": None})
             continue
+        allowed, gate_reason, gate_info = gates.trading_allowed(inst, f["raw"], now, cfg)
+        gate_by_symbol[sym] = (allowed, gate_reason, gate_info)
         ns = news_mod.news_status(cal_events, inst["currencies"], now,
                                   int(cfg["news"]["blackout_minutes"]),
                                   bool(cfg["news"]["strict_if_unavailable"]),
@@ -153,11 +176,18 @@ def run_scan(cfg, now=None, notify=False, quiet=False):
         a["ok"] = True
         a["_ns"] = ns
         a["_sess"] = ctx["sess"]
+        a["gate"] = {
+            "allowed": allowed, "reason": gate_reason,
+            "data_age_min": round(gate_info["age_min"], 1) if gate_info.get("age_min") is not None else None,
+            "price_tf": gate_info.get("price_tf"),
+        }
         ctx_by_symbol[sym] = ctx
         analyses.append(a)
 
-    # 1. Open posities bijwerken (Trade Manager)
-    update_open_signals(state, ctx_by_symbol, cfg, now)
+    # 1. Open posities bijwerken (Trade Manager): alleen bij open markt en verse data.
+    updatable = {sym: ctx for sym, ctx in ctx_by_symbol.items()
+                 if gate_by_symbol.get(sym, (False, "", {}))[0]}
+    update_open_signals(state, updatable, cfg, now)
 
     # 1b. Dagresultaat is alleen informatie: het stopt geen nieuwe signalen.
     day_r = daily_r(state, now)
@@ -176,6 +206,31 @@ def run_scan(cfg, now=None, notify=False, quiet=False):
         open_sig = next((s for s in state["signals"] if s["symbol"] == sym and s["status"] == "OPEN"), None)
         if open_sig is not None:
             a["open_signal"] = open_sig
+
+        # Poort: geen nieuwe signalen bij gesloten markt of oude koersdata.
+        allowed, gate_reason, gate_info = gate_by_symbol.get(sym, (True, "", {}))
+        if not allowed:
+            if a.get("signal") or a.get("status_kind") == "signal":
+                a["signal"] = None
+                a["verdict"] = "NO TRADE"
+                if gate_info.get("sess") and not gate_info["sess"]["market_open"]:
+                    a["status"] = "MARKT GESLOTEN"
+                    a["status_kind"] = "closed"
+                else:
+                    a["status"] = "GEEN TRADE: DATA TE OUD"
+                    a["status_kind"] = "blocked"
+                a["note"] = gate_reason
+                a["reason"] = gate_reason
+            elif gate_info.get("sess") and not gate_info["sess"]["market_open"]:
+                if not a.get("reason"):
+                    a["reason"] = gate_reason
+            else:
+                a["status"] = "DATA TE OUD"
+                a["status_kind"] = "blocked"
+                a["verdict"] = "NO TRADE"
+                a["reason"] = gate_reason
+                a["note"] = a.get("note") or gate_reason
+            continue
 
         if a.get("signal") and a["status_kind"] == "signal":
             sig = a["signal"]
@@ -213,6 +268,10 @@ def run_scan(cfg, now=None, notify=False, quiet=False):
                     "lot": sizing["lots"], "risk_usd": sizing["risk_usd"],
                     "risk_pct": risk_pct, "account": account,
                     "opened_at": now.isoformat(),
+                    "data_age_min": (round(gate_info["age_min"], 1)
+                                     if gate_info.get("age_min") is not None else None),
+                    "price_time": (gate_info["price_t"].isoformat()
+                                   if gate_info.get("price_t") else None),
                     "expires_at": (now + timedelta(hours=float(
                         (cfg.get("pipscalp") or {}).get("expiry_hours", SETUP_HOURS[sig["type"]])
                         if sig["type"] == "PIPSCALP" else SETUP_HOURS[sig["type"]]))).isoformat(),
