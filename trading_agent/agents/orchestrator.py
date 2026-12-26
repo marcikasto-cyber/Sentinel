@@ -77,9 +77,10 @@ def analyze_symbol(inst, raw, cfg, now, news_info, account, risk_pct):
     # Markt dicht: geen enkele trade
     if not ctx["sess"]["market_open"]:
         best = entry_specialist.best_idea(ideas)
+        reason_lbl = ctx["sess"].get("closed_reason") or "gesloten"
         out.update(status="MARKT GESLOTEN", status_kind="closed", verdict="NO TRADE")
-        out["notes"].append("markt is dicht (weekend)")
-        out["reason"] = "markt is dicht (weekend)"
+        out["notes"].append("markt is dicht (" + reason_lbl + ")")
+        out["reason"] = "markt is dicht (" + reason_lbl + ")"
         out["entry_tf"] = best["entry_tf"]
         out["style"] = best["type"]
         out["agents"] = _rows(analyst, ("idle", "Markt gesloten: geen setups beoordeeld."),

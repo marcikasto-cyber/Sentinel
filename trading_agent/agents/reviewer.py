@@ -37,11 +37,20 @@ def review(ctx, idea, risk, news_info, cfg):
         else:
             objections.append("Nieuws-kalender niet beschikbaar: geen nieuwe entries (strikte modus)")
 
-    # 2. Datakwaliteit: is de laatste gesloten candle van de entry-timeframe vers?
+    # 2. Datakwaliteit: is de koersdata vers? (nieuwste koers en entry-timeframe)
     entry_tf = idea["entry_tf"]
     last_t = ctx["tf"][entry_tf]["last_t"]
-    stale_limits = cfg_rev.get("stale_minutes", {"5M": 45, "15M": 120, "1H": 360, "4H": 720, "1D": 5760})
-    limit_min = stale_limits.get(entry_tf, 240)
+    stale_limits = cfg_rev.get("stale_minutes", {"5M": 30, "15M": 60, "30M": 120, "1H": 180, "4H": 540, "1D": 5760})
+    limit_min = stale_limits.get(entry_tf, 180)
+    data_age = ctx.get("data_age_min")
+    max_data_age = ((cfg.get("data") or {}).get("max_age_minutes"))
+    if data_age is not None and max_data_age is not None:
+        try:
+            if float(data_age) > float(max_data_age):
+                objections.append(f"Koersdata is verouderd ({float(data_age):.0f} min oud, "
+                                  f"max {float(max_data_age):g} min)")
+        except (TypeError, ValueError):
+            pass
     if last_t is None:
         objections.append(f"Geen gesloten candles op {entry_tf}")
     else:
