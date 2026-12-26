@@ -15,6 +15,7 @@ Ook hier gaat de stop nooit terug. Rekenkundige uitvoering zit in code.
 from datetime import datetime, timedelta, timezone
 
 from .. import indicators as ind
+from .. import sessions as sess_mod
 
 NAME = "Trade-manager"
 ROLE = "Open posities, break-even, winstbescherming, trailing"
@@ -90,6 +91,120 @@ def _range_since(candles, since, price, strict=False):
     if low is None:
         return price, price
     return min(low, price), max(high, price)
+
+
+def _bars_since(candles, since, strict=False):
+    """Candles die (deels) na `since` liggen, op tijd gesorteerd."""
+    if not candles or since is None:
+        return []
+    step = timedelta(0)
+    if len(candles) >= 2 and candles[-1].get("t") and candles[-2].get("t"):
+        step = candles[-1]["t"] - candles[-2]["t"]
+        if step <= timedelta(0):
+            step = timedelta(0)
+    earliest = datetime.min.replace(tzinfo=timezone.utc)
+    out = []
+    for c in sorted(candles, key=lambda x: x.get("t") or earliest):
+        t = c.get("t")
+        if t is None:
+            continue
+        if strict:
+            if t < since:
+                continue
+        elif step:
+            if t + step <= since:
+                continue
+        elif t < since:
+            continue
+        out.append(c)
+    return out
+
+
+def _pick_range_candles(raw, since):
+    """Kies de fijnste ruwe timeframe (5M/15M/30M/1H) die sinds `since` teruggaat."""
+    if not raw or since is None:
+        return []
+    for key in ("5m", "15m", "30m", "1h"):
+        bars = raw.get(key) or []
+        if not bars:
+            continue
+        try:
+            first_t = _utc(bars[0].get("t"))
+        except (TypeError, ValueError):
+            continue
+        if first_t <= since:
+            return bars
+    for key in ("1h", "30m", "15m", "5m"):
+        bars = raw.get(key) or []
+        if bars:
+            return bars
+    return []
+
+
+def _last_open_since(stamp, kind, lookback_hours=4):
+    """Tijdstip in gesloten markt: schuif terug naar de laatste open minuut.
+
+    Oude scans werkten `last_checked_at` bij terwijl de markt dicht was. Zo'n
+    tijdstip ligt na de laatste echte controle. We kijken daarom terug tot de
+    laatste open minuut, met een marge van enkele uren.
+    """
+    if kind == "crypto":
+        return stamp
+    try:
+        if sess_mod.session_info(stamp, kind)["market_open"]:
+            return stamp
+    except Exception:
+        return stamp
+    t = stamp
+    for _ in range(7 * 24 * 4):  # stappen van 15 minuten, maximaal 7 dagen terug
+        t -= timedelta(minutes=15)
+        if sess_mod.session_info(t, kind)["market_open"]:
+            return t - timedelta(hours=lookback_hours)
+    return stamp
+
+
+def _stop_fill(bars, side, sl, price):
+    """Vulprijs van de eerste stop-aanraking, of None.
+
+    Bij een gap door de stop vullen we op de openingsprijs van de candle
+    (slechter dan de stop), niet op de stop zelf.
+    """
+    for b in bars or []:
+        if side == "long" and b["l"] <= sl:
+            return b["o"] if b["o"] < sl else sl
+        if side == "short" and b["h"] >= sl:
+            return b["o"] if b["o"] > sl else sl
+    if side == "long" and price <= sl:
+        return price if price < sl else sl
+    if side == "short" and price >= sl:
+        return price if price > sl else sl
+    return None
+
+
+def _first_exit(bars, side, sl, tp2, price):
+    """Eerst geraakte uitstap in tijdsvolgorde: ('sl', vulprijs) of ('tp2', tp2)."""
+    for b in bars or []:
+        if side == "long":
+            if b["l"] <= sl:
+                return "sl", (b["o"] if b["o"] < sl else sl)
+            if b["h"] >= tp2:
+                return "tp2", tp2
+        else:
+            if b["h"] >= sl:
+                return "sl", (b["o"] if b["o"] > sl else sl)
+            if b["l"] <= tp2:
+                return "tp2", tp2
+    if side == "long":
+        if price <= sl:
+            return "sl", (price if price < sl else sl)
+        if price >= tp2:
+            return "tp2", tp2
+    else:
+        if price >= sl:
+            return "sl", (price if price > sl else sl)
+        if price <= tp2:
+            return "tp2", tp2
+    return None
 
 
 def _log(sig, now, action, detail):
@@ -189,12 +304,16 @@ def _exit_pips(sig, price, now, reason, plan):
     return sig
 
 
-def _update_pips(sig, price, now, plan, low=None, high=None):
+def _update_pips(sig, price, now, plan, bars=None):
     """Trade Manager voor pip-scalp: deelwinsten op de pip-doelen, stop schuift mee."""
     if sig.get("status") != "OPEN":
         return sig
-    low = price if low is None else low
-    high = price if high is None else high
+    bars = bars or []
+    if bars:
+        low = min(min(b["l"] for b in bars), price)
+        high = max(max(b["h"] for b in bars), price)
+    else:
+        low = high = price
     side = sig["side"]
     entry = sig["entry"]
     targets = plan.get("targets") or []
@@ -208,12 +327,12 @@ def _update_pips(sig, price, now, plan, low=None, high=None):
 
     sl = sig["current_sl"]
     final = targets[-1]
-    stop_hit = low <= sl if side == "long" else high >= sl
+    stop_px = _stop_fill(bars, side, sl, price)
     final_hit = high >= final["price"] if side == "long" else low <= final["price"]
 
     # 1. Beschermende stop of laatste doel
-    if stop_hit:
-        return _exit_pips(sig, sl, now, "sl", plan)
+    if stop_px is not None:
+        return _exit_pips(sig, stop_px, now, "sl", plan)
     if final_hit:
         return _exit_pips(sig, final["price"], now, "target", plan)
 
@@ -249,8 +368,13 @@ def _update_pips(sig, price, now, plan, low=None, high=None):
     return sig
 
 
-def update_signal(sig, price, now, candles, atr_val, cfg=None):
-    """Werkt een open paper-signaal bij met de Trade Manager-regels."""
+def update_signal(sig, price, now, candles, atr_val, cfg=None, raw=None):
+    """Werkt een open paper-signaal bij met de Trade Manager-regels.
+
+    `raw` (optioneel) is de volledige ruwe koersdata; daarmee kijken we met de
+    fijnste candles (5M/15M/30M/1H) sinds de vorige controle, ook binnen een
+    lopende candle.
+    """
     if sig.get("status") != "OPEN":
         return sig
     side = sig["side"]
@@ -263,7 +387,8 @@ def update_signal(sig, price, now, candles, atr_val, cfg=None):
             plan.setdefault(k, v)
 
     # Bereik sinds de vorige controle: vangt ook een stop of doel dat tussen
-    # twee scans werd geraakt en daarna terugkwam.
+    # twee scans werd geraakt en daarna terugkwam. Gebruik de fijnste ruwe
+    # candles, zodat een beweging binnen een lopende candle niet wordt gemist.
     stamp = sig.get("last_checked_at") or sig.get("opened_at")
     since = None
     if stamp:
@@ -271,11 +396,22 @@ def update_signal(sig, price, now, candles, atr_val, cfg=None):
             since = _utc(stamp)
         except (TypeError, ValueError):
             since = None
-    low, high = _range_since(candles, since, price, strict=not sig.get("last_checked_at"))
+    first_check = not sig.get("last_checked_at")
+    if since is not None and not first_check:
+        since = _last_open_since(since, sig.get("kind", "forex"))
+    range_src = _pick_range_candles(raw, since) if raw else candles
+    if not range_src:
+        range_src = candles
+    bars = _bars_since(range_src, since, strict=first_check)
+    if bars:
+        low = min(min(b["l"] for b in bars), price)
+        high = max(max(b["h"] for b in bars), price)
+    else:
+        low = high = price
     sig["last_checked_at"] = now.isoformat()
 
     if plan.get("mode") == "pips":
-        return _update_pips(sig, price, now, plan, low, high)
+        return _update_pips(sig, price, now, plan, bars)
 
     if "tp1" not in sig:
         sig["tp1"] = sig.get("tp", entry + plan["tp1_r"] * risk if side == "long"
@@ -290,17 +426,12 @@ def update_signal(sig, price, now, candles, atr_val, cfg=None):
     sl = sig["current_sl"]
     tp1, tp2 = sig["tp1"], sig["tp2"]
 
-    # 1. Uitstappen: beschermende stop of TP2
-    if side == "long":
-        if low <= sl:
-            return _exit(sig, sl, now, "sl", plan)
-        if high >= tp2:
-            return _exit(sig, tp2, now, "tp2", plan)
-    else:
-        if high >= sl:
-            return _exit(sig, sl, now, "sl", plan)
-        if low <= tp2:
-            return _exit(sig, tp2, now, "tp2", plan)
+    # 1. Uitstappen: beschermende stop of TP2, in tijdsvolgorde.
+    #    Een gap door de stop vult op de openingsprijs van de candle (slechter).
+    hit = _first_exit(bars, side, sl, tp2, price)
+    if hit is not None:
+        reason, fill = hit
+        return _exit(sig, fill, now, reason, plan)
 
     # 2. Deelwinst op TP1 + winstlock
     hit_tp1 = high >= tp1 if side == "long" else low <= tp1
