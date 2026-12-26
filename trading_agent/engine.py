@@ -1,4 +1,5 @@
 """De analysekern: trend, zone, afwijzing, bevestiging, entry/stop/target."""
+from . import gates
 from . import indicators as ind
 from . import sessions as sess_mod
 
@@ -267,7 +268,7 @@ def analyze(inst, raw, cfg, now, news_info, account, risk_pct):
     for k in tf:
         tf[k]["atr"] = ind.atr(tf[k]["candles"], 14)
 
-    price = raw["1h"][-1]["c"]
+    price = gates.latest_price(raw)
     day = raw["1d"]
     prev_close = None
     for c in reversed(day):
@@ -313,8 +314,9 @@ def analyze(inst, raw, cfg, now, news_info, account, risk_pct):
     out["best_setup"] = next((s for s in out["setups"] if s["type"] == best["type"]), None)
 
     if not sess["market_open"]:
+        reason_lbl = sess.get("closed_reason") or "gesloten"
         out.update(status="MARKT GESLOTEN", status_kind="closed")
-        out["notes"].append("markt is dicht (weekend)")
+        out["notes"].append("markt is dicht (" + reason_lbl + ")")
         return out
 
     if complete and news_info["blocked"]:

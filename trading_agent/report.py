@@ -3,6 +3,8 @@ import html
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
+from . import reliability
+
 NL = ZoneInfo("Europe/Amsterdam")
 TYPE_LABEL = {"SWING": "Swing", "INTRADAY": "Intraday", "SCALP": "Scalp", "PIPSCALP": "Pip-scalp"}
 SIDE_LABEL = {"long": "LONG", "short": "SHORT"}
@@ -91,6 +93,13 @@ def build_console(result):
     if day:
         lines.append(f"Dagresultaat: {day['r_today']:+.2f}R vandaag (stopt geen nieuwe signalen)")
     lines.append(f"Signalen: {st['open']} open | gesloten {st['closed']} | winrate {st['win_rate']} | break-even {st.get('be', 0)} | totaal R {st['total_r']}")
+    without = st.get("without_unreliable")
+    if without is not None:
+        n_bad = (st.get("unreliable") or {}).get("closed", 0)
+        wr = without["win_rate"] if without.get("win_rate") is not None else "-"
+        avg = without["avg_r"] if without.get("avg_r") is not None else "-"
+        lines.append(f"Zonder onbetrouwbare trades ({n_bad} van {st['closed']}): gesloten {without['closed']} "
+                     f"| winrate {wr} | totaal R {without['total_r']:+.2f} | gem. R {avg}")
     return "\n".join(lines)
 
 
@@ -156,6 +165,14 @@ def build_markdown(result, cfg):
                f"| break-even: {st.get('be', 0)} | verlopen: {st['expired']}")
     out.append(f"- Winrate: {st['win_rate'] if st['win_rate'] is not None else '-'}% | totaal R: {st['total_r']} "
                f"| gem. R: {st['avg_r'] if st['avg_r'] is not None else '-'}")
+    without = st.get("without_unreliable")
+    if without is not None:
+        n_bad = (st.get("unreliable") or {}).get("closed", 0)
+        out.append(f"- Onbetrouwbaar: {n_bad} gesloten trades (blijven in de historie staan)")
+        out.append(f"- Zonder onbetrouwbare trades: gesloten {without['closed']} | winst {without['wins']} "
+                   f"| verlies {without['losses']} | verlopen {without['expired']} | "
+                   f"winrate {without['win_rate'] if without['win_rate'] is not None else '-'}% "
+                   f"| totaal R: {without['total_r']} | gem. R: {without['avg_r'] if without['avg_r'] is not None else '-'}")
     out.append("")
     out.append("_Educatief. Geen financieel advies._")
     out.append("")
@@ -400,6 +417,9 @@ def _top_signals(signals):
     if open_sigs:
         title = "LOPEND SIGNAAL" if len(open_sigs) == 1 else "LOPENDE SIGNALEN"
         for s in reversed(open_sigs):
+            bad, why = reliability.is_unreliable(s)
+            unrel_html = (f'<div class="sig-top-ev"><span class="unrel" title="{_esc(why)}">onbetrouwbaar</span> '
+                          f'{_esc(why)}</div>') if bad else ""
             side = s.get("side", "long")
             side_lbl = SIDE_LABEL.get(side, side)
             kind, sym = s.get("kind", "forex"), s["symbol"]
@@ -437,6 +457,7 @@ def _top_signals(signals):
                 f'<div class="sig-top-meta">geopend {_esc(nl_time(s["opened_at"], "%d-%m %H:%M"))} NL \u00b7 '
                 f'{s.get("lot", "-")} lot \u00b7 risico ${s.get("risk_usd", 0):.0f}{r_txt}</div>'
                 f'{last_ev}'
+                f'{unrel_html}'
                 f'</div>')
     else:
         parts.append('<div class="sig-top none-box"><div class="sig-top-h">GEEN LOPEND SIGNAAL</div>'
@@ -448,12 +469,14 @@ def _top_signals(signals):
             res = s["status"]
             cls = {"WIN": "win", "LOSS": "loss", "EXPIRED": "exp", "BE": "be"}.get(res, "")
             r = f'{s["r_result"]:+.2f}R' if s.get("r_result") is not None else "-"
+            bad, why = reliability.is_unreliable(s)
+            unrel = f' <span class="unrel" title="{_esc(why)}">onbetrouwbaar</span>' if bad else ""
             rows.append(
                 f'<div class="sig-hist-row"><span class="when">{_esc(nl_time(s["opened_at"], "%d-%m %H:%M"))}</span>'
                 f'<span class="sym2">{_esc(s["symbol"])}</span>'
                 f'<span class="side {s["side"]}">{SIDE_LABEL[s["side"]]}</span>'
                 f'<span class="res {cls}">{STATUS_LABEL.get(res, res)}</span>'
-                f'<span class="rr">{r}</span></div>')
+                f'<span class="rr">{r}</span>{unrel}</div>')
         htitle = "LAATSTE SIGNAAL" if len(recent) == 1 else "LAATSTE SIGNALEN"
         parts.append(f'<div class="sig-hist"><div class="sig-top-h">{htitle} <span class="sig-hist-note">(afgerond)</span></div>'
                      + "".join(rows) + '</div>')
@@ -472,6 +495,9 @@ def _signals_table(signals):
         cls = {"WIN": "win", "LOSS": "loss", "OPEN": "open", "EXPIRED": "exp", "BE": "be"}.get(res, "")
         res_txt = STATUS_LABEL.get(res, res)
         r = f'{s["r_result"]:+.2f}R' if s.get("r_result") is not None else "-"
+        bad, why = reliability.is_unreliable(s)
+        if bad:
+            r += f' <span class="unrel" title="{_esc(why)}">onbetrouwbaar</span>'
         stop_now = s.get("current_sl", s["sl"])
         tp1 = s.get("tp1", s.get("tp"))
         tp2 = s.get("tp2")
@@ -661,6 +687,8 @@ def build_html(result, cfg):
         sess_pills += f'<span class="pill kz">Killzone: {_esc(sess["killzone"])}</span>'
     market_pill = (f'<span class="pill {"ok" if sess["market_open"] else "bad"}">Markt: '
                    f'{"open" if sess["market_open"] else "gesloten"}</span>')
+    if not sess["market_open"] and sess.get("closed_reason"):
+        market_pill += f'<span class="pill bad">{_esc(sess["closed_reason"])}</span>'
     if sess["weekend"]:
         market_pill += '<span class="pill">Weekend: BTC handelt 24/7 (ook intraday en scalp) \u00b7 forex, goud en indices gesloten</span>'
 
@@ -680,6 +708,14 @@ def build_html(result, cfg):
         ("Totaal R", f'{st["total_r"]:+.2f}R'),
         ("Break-even", str(st.get("be", 0))),
     ]
+    without = st.get("without_unreliable") or {}
+    n_bad = (st.get("unreliable") or {}).get("closed", 0)
+    stats.extend([
+        ("Onbetrouwbaar", str(n_bad)),
+        ("Winrate zonder onbetrouwbaar",
+         (f'{without["win_rate"]:.0f}%' if without.get("win_rate") is not None else "\u2013")),
+        ("Totaal R zonder onbetrouwbaar", f'{without.get("total_r", 0):+.2f}R'),
+    ])
     stats_html = "".join(f'<div class="stat"><div class="k">{k}</div><div class="v">{v}</div></div>' for k, v in stats)
 
     return f"""<!doctype html>
@@ -746,6 +782,7 @@ header.top{{display:flex;flex-wrap:wrap;justify-content:space-between;align-item
 .tag.q-high{{background:#113524;color:var(--green)}}
 .tag.q-mid{{background:#2a2212;color:var(--gold)}}
 .tag.q-low{{background:#152131;color:var(--mut)}}
+.unrel{{display:inline-block;font-size:10.5px;font-weight:700;color:var(--amber);border:1px solid #4a3a17;border-radius:5px;padding:1px 5px;margin-left:4px;white-space:nowrap}}
 .exp{{font-size:11.5px;color:var(--mut);margin-bottom:5px}}
 .note{{font-size:12.5px;color:#ffb3b3;background:#2a1717;border:1px solid #4a2222;border-radius:8px;padding:6px 9px;margin:6px 0}}
 .reason{{font-size:12.5px;color:#c8d5e3;background:#101a26;border:1px solid var(--line);border-radius:8px;padding:6px 9px;margin:6px 0}}

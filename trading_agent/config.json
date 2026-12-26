@@ -1,6 +1,9 @@
 {
   "account_size_usd": 10000,
   "risk_per_trade_pct": 0.5,
+  "data": {
+    "max_age_minutes": 90
+  },
   "news": {
     "blackout_minutes": 30,
     "strict_if_unavailable": true,
@@ -598,11 +601,11 @@
   "reviewer": {
     "max_ema_atr": 3.0,
     "stale_minutes": {
-      "5M": 45,
-      "15M": 120,
-      "30M": 180,
-      "1H": 360,
-      "4H": 720,
+      "5M": 30,
+      "15M": 60,
+      "30M": 120,
+      "1H": 180,
+      "4H": 540,
       "1D": 5760
     }
   }

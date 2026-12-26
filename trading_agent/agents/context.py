@@ -3,6 +3,7 @@
 Alle agents krijgen dezelfde candles, indicatoren, zones, sessie en nieuwsstatus.
 Zo rekent niemand met eigen of verouderde cijfers.
 """
+from .. import gates
 from .. import indicators as ind
 from .. import sessions as sess_mod
 
@@ -25,8 +26,9 @@ def build(inst, raw, now):
         v["ema20"] = ind.ema(cs, 20)
         v["last_t"] = cs[-1]["t"] if cs else None
 
-    raw_1h = raw.get("1h") or []
-    price = raw_1h[-1]["c"] if raw_1h else 0.0
+    # Nieuwste koers over alle timeframes (5M/15M/30M/1H/1D), niet alleen de 1H-close.
+    price, price_t, price_tf = gates.price_info(raw)
+    data_age_min, data_age_tf = gates.data_age_minutes(raw, now)
 
     prev_close = None
     for c in reversed(raw.get("1d") or []):
@@ -49,6 +51,11 @@ def build(inst, raw, now):
         "now": now,
         "tf": tf,
         "price": price,
+        "price_t": price_t,
+        "price_tf": price_tf,
+        "data_age_min": data_age_min,
+        "data_age_tf": data_age_tf,
+        "raw": raw,
         "change_pct": round(change_pct, 2),
         "trends": trends,
         "zones": zones,
