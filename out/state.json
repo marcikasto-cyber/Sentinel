@@ -946,7 +946,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-27T22:27:47.216531+00:00"
+   "last_checked_at": "2026-12-27T22:30:48.973201+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1228,7 +1228,7 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-26T10:55:52.472728+00:00",
+   "last_checked_at": "2026-12-27T22:30:48.973201+00:00",
    "unreliable": true,
    "unreliable_reason": "geopend op Eerste Kerstdag met oude koersdata (laatste data 24-12 21:55 UTC); geopend terwijl de markt dicht was (vroege sluiting (17:00 New York))"
   }
