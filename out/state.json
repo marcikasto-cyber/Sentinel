@@ -956,7 +956,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-28T08:45:34.940238+00:00"
+   "last_checked_at": "2026-12-28T09:00:57.459203+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1238,9 +1238,72 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-28T08:45:34.940238+00:00",
+   "last_checked_at": "2026-12-28T09:00:57.459203+00:00",
    "unreliable": true,
    "unreliable_reason": "geopend op Eerste Kerstdag met oude koersdata (laatste data 24-12 21:55 UTC); geopend terwijl de markt dicht was (vroege sluiting (17:00 New York))"
+  },
+  {
+   "id": "GBPJPY-1798448457",
+   "symbol": "GBPJPY",
+   "name": "GBP/JPY",
+   "kind": "forex",
+   "side": "long",
+   "type": "INTRADAY",
+   "verdict": "BUY",
+   "entry": 207.789,
+   "sl": 206.45985,
+   "tp": 210.44729999999998,
+   "tp1": 210.44729999999998,
+   "tp2": 211.77644999999998,
+   "tp3": null,
+   "tp4": null,
+   "risk": 1.3291499999999985,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 90,
+   "current_sl": 206.45985,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.06,
+   "risk_usd": 49.28,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-28T09:00:57.459203+00:00",
+   "data_age_min": 1.0,
+   "price_time": "2026-12-28T09:00:00+00:00",
+   "expires_at": "2026-12-29T09:00:57.459203+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "lange onderlont"
+   ],
+   "zone": {
+    "top": 207.588,
+    "bottom": 206.607,
+    "touches": 5
+   },
+   "fib_confluence": true,
+   "session": "Londen",
+   "killzone": "London open",
+   "news_next": null
   }
  ]
 }
