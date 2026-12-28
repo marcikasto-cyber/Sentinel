@@ -956,7 +956,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-28T10:45:41.290243+00:00"
+   "last_checked_at": "2026-12-28T11:01:08.337818+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1238,7 +1238,7 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-28T10:45:41.290243+00:00",
+   "last_checked_at": "2026-12-28T11:01:08.337818+00:00",
    "unreliable": true,
    "unreliable_reason": "geopend op Eerste Kerstdag met oude koersdata (laatste data 24-12 21:55 UTC); geopend terwijl de markt dicht was (vroege sluiting (17:00 New York))"
   },
@@ -1304,7 +1304,73 @@
    "session": "Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-28T10:45:41.290243+00:00"
+   "last_checked_at": "2026-12-28T11:01:08.337818+00:00"
+  },
+  {
+   "id": "USDJPY-1798455668",
+   "symbol": "USDJPY",
+   "name": "USD/JPY",
+   "kind": "forex",
+   "side": "long",
+   "type": "INTRADAY",
+   "verdict": "BUY",
+   "entry": 162.7165,
+   "sl": 161.6156,
+   "tp": 164.9183,
+   "tp1": 164.9183,
+   "tp2": 166.01919999999998,
+   "tp3": null,
+   "tp4": null,
+   "risk": 1.1008999999999958,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 98,
+   "current_sl": 161.6156,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [
+    "Let op: Prijs is al deels weggelopen van de zone"
+   ],
+   "lot": 0.07,
+   "risk_usd": 47.36,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-28T11:01:08.337818+00:00",
+   "data_age_min": 1.1,
+   "price_time": "2026-12-28T11:00:00+00:00",
+   "expires_at": "2026-12-29T11:01:08.337818+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "bullish engulfing",
+    "groene candle sluit bij de high"
+   ],
+   "zone": {
+    "top": 162.2665,
+    "bottom": 161.7005,
+    "touches": 7
+   },
+   "fib_confluence": true,
+   "session": "Londen",
+   "killzone": null,
+   "news_next": "2026-12-30T19:00:00+00:00"
   }
  ]
 }
