@@ -1546,7 +1546,14 @@
    "quality": 70,
    "current_sl": 47741.159999999996,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-29T19:30:49.216944+00:00",
+     "action": "Gesloten: Stop geraakt",
+     "detail": "Resultaat -1.00R — op 47741.2 (-1.00R)",
+     "sl": 47741.159999999996
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -1566,10 +1573,10 @@
    "data_age_min": 1.0,
    "price_time": "2026-12-28T21:00:00+00:00",
    "expires_at": "2026-12-29T21:00:57.062601+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "LOSS",
+   "close_price": 47741.159999999996,
+   "closed_at": "2026-12-29T19:30:49.216944+00:00",
+   "r_result": -1.0,
    "patterns": [
     "groene candle sluit bij de high"
    ],
@@ -1582,7 +1589,8 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T19:15:39.802064+00:00"
+   "last_checked_at": "2026-12-29T19:30:49.216944+00:00",
+   "exit_reason": "Stop geraakt"
   },
   {
    "id": "USDCAD-1798531258",
@@ -1647,7 +1655,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T19:15:39.802064+00:00"
+   "last_checked_at": "2026-12-29T19:30:49.216944+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -1785,7 +1793,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T19:15:39.802064+00:00"
+   "last_checked_at": "2026-12-29T19:30:49.216944+00:00"
   },
   {
    "id": "USDCAD-1798551048",
@@ -1857,7 +1865,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T19:15:39.802064+00:00"
+   "last_checked_at": "2026-12-29T19:30:49.216944+00:00"
   },
   {
    "id": "AUDUSD-1798552852",
@@ -1928,7 +1936,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T19:15:39.802064+00:00"
+   "last_checked_at": "2026-12-29T19:30:49.216944+00:00"
   },
   {
    "id": "NZDUSD-1798554649",
@@ -1995,7 +2003,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T19:15:39.802064+00:00"
+   "last_checked_at": "2026-12-29T19:30:49.216944+00:00"
   },
   {
    "id": "USDJPY-1798555538",
@@ -2059,7 +2067,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T19:15:39.802064+00:00"
+   "last_checked_at": "2026-12-29T19:30:49.216944+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2123,7 +2131,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T19:15:39.802064+00:00"
+   "last_checked_at": "2026-12-29T19:30:49.216944+00:00"
   }
  ]
 }
