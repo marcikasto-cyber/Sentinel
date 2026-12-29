@@ -921,7 +921,14 @@
    "quality": 80,
    "current_sl": 160.41255,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-29T14:45:38.925475+00:00",
+     "action": "Gesloten: Tijd verstreken",
+     "detail": "Resultaat +0.48R — op 162.696 (+0.48R)",
+     "sl": 160.41255
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -939,10 +946,10 @@
    "account": 10000.0,
    "opened_at": "2026-12-24T14:41:00.091986+00:00",
    "expires_at": "2026-12-29T14:41:00.091986+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "EXPIRED",
+   "close_price": 162.6965,
+   "closed_at": "2026-12-29T14:45:38.925475+00:00",
+   "r_result": 0.48,
    "patterns": [
     "bullish engulfing",
     "groene candle sluit bij de high"
@@ -956,7 +963,8 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T14:30:49.351207+00:00"
+   "last_checked_at": "2026-12-29T14:45:38.925475+00:00",
+   "exit_reason": "Tijd verstreken"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1245,7 +1253,7 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T14:30:49.351207+00:00",
+   "last_checked_at": "2026-12-29T14:45:38.925475+00:00",
    "unreliable": true,
    "unreliable_reason": "geopend op Eerste Kerstdag met oude koersdata (laatste data 24-12 21:55 UTC); geopend terwijl de markt dicht was (vroege sluiting (17:00 New York))"
   },
@@ -1567,7 +1575,7 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T14:30:49.351207+00:00"
+   "last_checked_at": "2026-12-29T14:45:38.925475+00:00"
   },
   {
    "id": "USDCAD-1798531258",
@@ -1632,7 +1640,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T14:30:49.351207+00:00"
+   "last_checked_at": "2026-12-29T14:45:38.925475+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -1770,7 +1778,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T14:30:49.351207+00:00"
+   "last_checked_at": "2026-12-29T14:45:38.925475+00:00"
   },
   {
    "id": "USDCAD-1798551048",
@@ -1835,7 +1843,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T14:30:49.351207+00:00"
+   "last_checked_at": "2026-12-29T14:45:38.925475+00:00"
   },
   {
    "id": "AUDUSD-1798552852",
@@ -1899,7 +1907,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T14:30:49.351207+00:00"
+   "last_checked_at": "2026-12-29T14:45:38.925475+00:00"
   },
   {
    "id": "NZDUSD-1798554649",
@@ -1961,6 +1969,70 @@
     "top": 0.54022,
     "bottom": 0.5385,
     "touches": 5
+   },
+   "fib_confluence": false,
+   "session": "Londen, New York",
+   "killzone": "New York open",
+   "news_next": "2026-12-30T19:00:00+00:00",
+   "last_checked_at": "2026-12-29T14:45:38.925475+00:00"
+  },
+  {
+   "id": "USDJPY-1798555538",
+   "symbol": "USDJPY",
+   "name": "USD/JPY",
+   "kind": "forex",
+   "side": "long",
+   "type": "SWING",
+   "verdict": "BUY",
+   "entry": 162.7665,
+   "sl": 160.41255,
+   "tp": 167.4744,
+   "tp1": 167.4744,
+   "tp2": 169.82835,
+   "tp3": null,
+   "tp4": null,
+   "risk": 2.3539499999999975,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 70,
+   "current_sl": 160.41255,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.03,
+   "risk_usd": 43.39,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-29T14:45:38.925475+00:00",
+   "data_age_min": 0.6,
+   "price_time": "2026-12-29T14:45:00+00:00",
+   "expires_at": "2027-01-03T14:45:38.925475+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "groene candle sluit bij de high"
+   ],
+   "zone": {
+    "top": 162.8425,
+    "bottom": 160.7295,
+    "touches": 8
    },
    "fib_confluence": false,
    "session": "Londen, New York",
