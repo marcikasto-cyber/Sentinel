@@ -956,7 +956,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T04:00:55.587913+00:00"
+   "last_checked_at": "2026-12-29T04:15:37.439403+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1238,7 +1238,7 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T04:00:55.587913+00:00",
+   "last_checked_at": "2026-12-29T04:15:37.439403+00:00",
    "unreliable": true,
    "unreliable_reason": "geopend op Eerste Kerstdag met oude koersdata (laatste data 24-12 21:55 UTC); geopend terwijl de markt dicht was (vroege sluiting (17:00 New York))"
   },
@@ -1304,7 +1304,7 @@
    "session": "Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T04:00:55.587913+00:00"
+   "last_checked_at": "2026-12-29T04:15:37.439403+00:00"
   },
   {
    "id": "USDJPY-1798455668",
@@ -1371,7 +1371,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T04:00:55.587913+00:00"
+   "last_checked_at": "2026-12-29T04:15:37.439403+00:00"
   },
   {
    "id": "NQ100-1798466456",
@@ -1443,7 +1443,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T04:00:55.587913+00:00"
+   "last_checked_at": "2026-12-29T04:15:37.439403+00:00"
   },
   {
    "id": "BTCUSD-1798491657",
@@ -1507,7 +1507,7 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T04:00:55.587913+00:00"
+   "last_checked_at": "2026-12-29T04:15:37.439403+00:00"
   }
  ]
 }
