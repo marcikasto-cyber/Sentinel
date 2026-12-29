@@ -956,7 +956,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T13:45:39.262268+00:00"
+   "last_checked_at": "2026-12-29T14:00:52.472316+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1245,7 +1245,7 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T13:45:39.262268+00:00",
+   "last_checked_at": "2026-12-29T14:00:52.472316+00:00",
    "unreliable": true,
    "unreliable_reason": "geopend op Eerste Kerstdag met oude koersdata (laatste data 24-12 21:55 UTC); geopend terwijl de markt dicht was (vroege sluiting (17:00 New York))"
   },
@@ -1567,7 +1567,7 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T13:45:39.262268+00:00"
+   "last_checked_at": "2026-12-29T14:00:52.472316+00:00"
   },
   {
    "id": "USDCAD-1798531258",
@@ -1632,7 +1632,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T13:45:39.262268+00:00"
+   "last_checked_at": "2026-12-29T14:00:52.472316+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -1770,7 +1770,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T13:45:39.262268+00:00"
+   "last_checked_at": "2026-12-29T14:00:52.472316+00:00"
   },
   {
    "id": "USDCAD-1798551048",
@@ -1835,7 +1835,70 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T13:45:39.262268+00:00"
+   "last_checked_at": "2026-12-29T14:00:52.472316+00:00"
+  },
+  {
+   "id": "AUDUSD-1798552852",
+   "symbol": "AUDUSD",
+   "name": "AUD/USD",
+   "kind": "forex",
+   "side": "short",
+   "type": "INTRADAY",
+   "verdict": "SELL",
+   "entry": 0.65091,
+   "sl": 0.6521020000000001,
+   "tp": 0.6485259999999998,
+   "tp1": 0.6485259999999998,
+   "tp2": 0.6473339999999997,
+   "tp3": null,
+   "tp4": null,
+   "risk": 0.0011920000000000819,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 75,
+   "current_sl": 0.6521020000000001,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.41,
+   "risk_usd": 48.87,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-29T14:00:52.472316+00:00",
+   "data_age_min": 0.9,
+   "price_time": "2026-12-29T14:00:00+00:00",
+   "expires_at": "2026-12-30T14:00:52.472316+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "lange bovenlont"
+   ],
+   "zone": {
+    "top": 0.65188,
+    "bottom": 0.6504,
+    "touches": 3
+   },
+   "fib_confluence": false,
+   "session": "Londen, New York",
+   "killzone": "New York open",
+   "news_next": "2026-12-30T19:00:00+00:00"
   }
  ]
 }
