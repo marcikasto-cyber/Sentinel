@@ -956,7 +956,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T10:00:58.997301+00:00"
+   "last_checked_at": "2026-12-29T10:15:35.515081+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1245,7 +1245,7 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T10:00:58.997301+00:00",
+   "last_checked_at": "2026-12-29T10:15:35.515081+00:00",
    "unreliable": true,
    "unreliable_reason": "geopend op Eerste Kerstdag met oude koersdata (laatste data 24-12 21:55 UTC); geopend terwijl de markt dicht was (vroege sluiting (17:00 New York))"
   },
@@ -1386,7 +1386,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T10:00:58.997301+00:00"
+   "last_checked_at": "2026-12-29T10:15:35.515081+00:00"
   },
   {
    "id": "NQ100-1798466456",
@@ -1488,7 +1488,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T10:00:58.997301+00:00"
+   "last_checked_at": "2026-12-29T10:15:35.515081+00:00"
   },
   {
    "id": "BTCUSD-1798491657",
@@ -1552,7 +1552,7 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T10:00:58.997301+00:00"
+   "last_checked_at": "2026-12-29T10:15:35.515081+00:00"
   },
   {
    "id": "USDCAD-1798531258",
@@ -1617,7 +1617,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T10:00:58.997301+00:00"
+   "last_checked_at": "2026-12-29T10:15:35.515081+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -1645,7 +1645,14 @@
    "quality": 80,
    "current_sl": 26514.905000000002,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-29T10:15:35.515081+00:00",
+     "action": "Gesloten: Stop geraakt",
+     "detail": "Resultaat -1.00R — op 26514.9 (-1.00R)",
+     "sl": 26514.905000000002
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -1665,10 +1672,10 @@
    "data_age_min": 1.0,
    "price_time": "2026-12-29T10:00:00+00:00",
    "expires_at": "2026-12-29T14:00:58.997301+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "LOSS",
+   "close_price": 26514.905000000002,
+   "closed_at": "2026-12-29T10:15:35.515081+00:00",
+   "r_result": -1.0,
    "patterns": [
     "bullish engulfing",
     "groene candle sluit bij de high"
@@ -1681,7 +1688,9 @@
    "fib_confluence": true,
    "session": "Londen",
    "killzone": "London open",
-   "news_next": null
+   "news_next": null,
+   "last_checked_at": "2026-12-29T10:15:35.515081+00:00",
+   "exit_reason": "Stop geraakt"
   }
  ]
 }
