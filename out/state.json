@@ -956,7 +956,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T07:45:37.423550+00:00"
+   "last_checked_at": "2026-12-29T08:00:58.208331+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1238,7 +1238,7 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T07:45:37.423550+00:00",
+   "last_checked_at": "2026-12-29T08:00:58.208331+00:00",
    "unreliable": true,
    "unreliable_reason": "geopend op Eerste Kerstdag met oude koersdata (laatste data 24-12 21:55 UTC); geopend terwijl de markt dicht was (vroege sluiting (17:00 New York))"
   },
@@ -1304,7 +1304,7 @@
    "session": "Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T07:45:37.423550+00:00"
+   "last_checked_at": "2026-12-29T08:00:58.208331+00:00"
   },
   {
    "id": "USDJPY-1798455668",
@@ -1371,7 +1371,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T07:45:37.423550+00:00"
+   "last_checked_at": "2026-12-29T08:00:58.208331+00:00"
   },
   {
    "id": "NQ100-1798466456",
@@ -1397,7 +1397,7 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 75,
-   "current_sl": 27854.437401716496,
+   "current_sl": 27855.119380869994,
    "tp1_hit": false,
    "management": [
     {
@@ -1423,6 +1423,12 @@
      "action": "Structuurbeveiliging",
      "detail": "Stop naar laatste swingbodem 27854.4 (0.5×ATR buffer)",
      "sl": 27854.437401716496
+    },
+    {
+     "t": "2026-12-29T08:00:58.208331+00:00",
+     "action": "Structuurbeveiliging",
+     "detail": "Stop naar laatste swingbodem 27855.1 (0.5×ATR buffer)",
+     "sl": 27855.119380869994
     }
    ],
    "plan": {
@@ -1461,7 +1467,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T07:45:37.423550+00:00"
+   "last_checked_at": "2026-12-29T08:00:58.208331+00:00"
   },
   {
    "id": "BTCUSD-1798491657",
@@ -1525,7 +1531,71 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T07:45:37.423550+00:00"
+   "last_checked_at": "2026-12-29T08:00:58.208331+00:00"
+  },
+  {
+   "id": "USDCAD-1798531258",
+   "symbol": "USDCAD",
+   "name": "USD/CAD",
+   "kind": "forex",
+   "side": "long",
+   "type": "SWING",
+   "verdict": "BUY",
+   "entry": 1.437175,
+   "sl": 1.4333545,
+   "tp": 1.444816,
+   "tp1": 1.444816,
+   "tp2": 1.4486365,
+   "tp3": null,
+   "tp4": null,
+   "risk": 0.0038205000000000044,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 80,
+   "current_sl": 1.4333545,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.18,
+   "risk_usd": 47.85,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-29T08:00:58.208331+00:00",
+   "data_age_min": 1.0,
+   "price_time": "2026-12-29T08:00:00+00:00",
+   "expires_at": "2027-01-03T08:00:58.208331+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "bullish engulfing",
+    "groene candle sluit bij de high"
+   ],
+   "zone": {
+    "top": 1.441485,
+    "bottom": 1.434415,
+    "touches": 3
+   },
+   "fib_confluence": false,
+   "session": "Tokio, Londen",
+   "killzone": "London open",
+   "news_next": "2026-12-30T19:00:00+00:00"
   }
  ]
 }
