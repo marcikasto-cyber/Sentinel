@@ -956,7 +956,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T11:30:50.277298+00:00"
+   "last_checked_at": "2026-12-29T11:45:36.707204+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1245,7 +1245,7 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T11:30:50.277298+00:00",
+   "last_checked_at": "2026-12-29T11:45:36.707204+00:00",
    "unreliable": true,
    "unreliable_reason": "geopend op Eerste Kerstdag met oude koersdata (laatste data 24-12 21:55 UTC); geopend terwijl de markt dicht was (vroege sluiting (17:00 New York))"
   },
@@ -1567,7 +1567,7 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T11:30:50.277298+00:00"
+   "last_checked_at": "2026-12-29T11:45:36.707204+00:00"
   },
   {
    "id": "USDCAD-1798531258",
@@ -1632,7 +1632,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T11:30:50.277298+00:00"
+   "last_checked_at": "2026-12-29T11:45:36.707204+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -1769,7 +1769,8 @@
    "fib_confluence": false,
    "session": "Londen",
    "killzone": null,
-   "news_next": "2026-12-30T19:00:00+00:00"
+   "news_next": "2026-12-30T19:00:00+00:00",
+   "last_checked_at": "2026-12-29T11:45:36.707204+00:00"
   }
  ]
 }
