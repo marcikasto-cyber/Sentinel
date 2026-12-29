@@ -956,7 +956,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T09:15:38.497651+00:00"
+   "last_checked_at": "2026-12-29T09:30:50.446803+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1199,9 +1199,16 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 80,
-   "current_sl": 204.698942,
+   "current_sl": 207.30541369876534,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-29T09:30:50.446803+00:00",
+     "action": "Structuurbeveiliging",
+     "detail": "Stop naar laatste swingbodem 207.305 (0.5×ATR buffer)",
+     "sl": 207.30541369876534
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -1238,7 +1245,7 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T09:15:38.497651+00:00",
+   "last_checked_at": "2026-12-29T09:30:50.446803+00:00",
    "unreliable": true,
    "unreliable_reason": "geopend op Eerste Kerstdag met oude koersdata (laatste data 24-12 21:55 UTC); geopend terwijl de markt dicht was (vroege sluiting (17:00 New York))"
   },
@@ -1379,7 +1386,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T09:15:38.497651+00:00"
+   "last_checked_at": "2026-12-29T09:30:50.446803+00:00"
   },
   {
    "id": "NQ100-1798466456",
@@ -1481,7 +1488,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T09:15:38.497651+00:00"
+   "last_checked_at": "2026-12-29T09:30:50.446803+00:00"
   },
   {
    "id": "BTCUSD-1798491657",
@@ -1545,7 +1552,7 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T09:15:38.497651+00:00"
+   "last_checked_at": "2026-12-29T09:30:50.446803+00:00"
   },
   {
    "id": "USDCAD-1798531258",
@@ -1610,7 +1617,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T09:15:38.497651+00:00"
+   "last_checked_at": "2026-12-29T09:30:50.446803+00:00"
   }
  ]
 }
