@@ -956,7 +956,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T11:15:39.456839+00:00"
+   "last_checked_at": "2026-12-29T11:30:50.277298+00:00"
   },
   {
    "id": "GBPJPY-1798123260",
@@ -1245,7 +1245,7 @@
    "session": "Sydney, Tokio",
    "killzone": "Tokio open",
    "news_next": null,
-   "last_checked_at": "2026-12-29T11:15:39.456839+00:00",
+   "last_checked_at": "2026-12-29T11:30:50.277298+00:00",
    "unreliable": true,
    "unreliable_reason": "geopend op Eerste Kerstdag met oude koersdata (laatste data 24-12 21:55 UTC); geopend terwijl de markt dicht was (vroege sluiting (17:00 New York))"
   },
@@ -1567,7 +1567,7 @@
    "session": "Sydney, New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T11:15:39.456839+00:00"
+   "last_checked_at": "2026-12-29T11:30:50.277298+00:00"
   },
   {
    "id": "USDCAD-1798531258",
@@ -1632,7 +1632,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-29T11:15:39.456839+00:00"
+   "last_checked_at": "2026-12-29T11:30:50.277298+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -1706,6 +1706,70 @@
    "news_next": null,
    "last_checked_at": "2026-12-29T10:15:35.515081+00:00",
    "exit_reason": "Stop geraakt"
+  },
+  {
+   "id": "USDCHF-1798543850",
+   "symbol": "USDCHF",
+   "name": "USD/CHF",
+   "kind": "forex",
+   "side": "long",
+   "type": "INTRADAY",
+   "verdict": "BUY",
+   "entry": 0.866165,
+   "sl": 0.8609895,
+   "tp": 0.876516,
+   "tp1": 0.876516,
+   "tp2": 0.8816915,
+   "tp3": null,
+   "tp4": null,
+   "risk": 0.0051754999999999995,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 75,
+   "current_sl": 0.8609895,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.08,
+   "risk_usd": 47.8,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-29T11:30:50.277298+00:00",
+   "data_age_min": 0.8,
+   "price_time": "2026-12-29T11:30:00+00:00",
+   "expires_at": "2026-12-30T11:30:50.277298+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "lange onderlont",
+    "groene candle sluit bij de high"
+   ],
+   "zone": {
+    "top": 0.863945,
+    "bottom": 0.861375,
+    "touches": 3
+   },
+   "fib_confluence": false,
+   "session": "Londen",
+   "killzone": null,
+   "news_next": "2026-12-30T19:00:00+00:00"
   }
  ]
 }
