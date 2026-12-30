@@ -1662,7 +1662,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T03:00:56.279765+00:00"
+   "last_checked_at": "2026-12-30T03:15:49.060199+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -1800,7 +1800,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T03:00:56.279765+00:00"
+   "last_checked_at": "2026-12-30T03:15:49.060199+00:00"
   },
   {
    "id": "USDCAD-1798551048",
@@ -1826,8 +1826,8 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 75,
-   "current_sl": 1.4400199266625564,
-   "tp1_hit": false,
+   "current_sl": 1.4403597799876693,
+   "tp1_hit": true,
    "management": [
     {
      "t": "2026-12-29T16:45:58.899479+00:00",
@@ -1852,6 +1852,18 @@
      "action": "Structuurbeveiliging",
      "detail": "Stop naar laatste swingbodem 1.44002 (0.5×ATR buffer)",
      "sl": 1.4400199266625564
+    },
+    {
+     "t": "2026-12-30T03:15:49.060199+00:00",
+     "action": "Deelwinst op TP1",
+     "detail": "50% verkocht op TP1 (2R); stop naar winstlock +0.5R (1.43852)",
+     "sl": 1.4400199266625564
+    },
+    {
+     "t": "2026-12-30T03:15:49.060199+00:00",
+     "action": "Trailing",
+     "detail": "Stop naar 1.44036 (1.5×ATR / structuur, prijs 1.44202)",
+     "sl": 1.4403597799876693
     }
    ],
    "plan": {
@@ -1890,7 +1902,8 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T03:00:56.279765+00:00"
+   "last_checked_at": "2026-12-30T03:15:49.060199+00:00",
+   "tp1_at": "2026-12-30T03:15:49.060199+00:00"
   },
   {
    "id": "AUDUSD-1798552852",
@@ -2041,7 +2054,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T03:00:56.279765+00:00"
+   "last_checked_at": "2026-12-30T03:15:49.060199+00:00"
   },
   {
    "id": "USDJPY-1798555538",
@@ -2105,7 +2118,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T03:00:56.279765+00:00"
+   "last_checked_at": "2026-12-30T03:15:49.060199+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2169,7 +2182,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T03:00:56.279765+00:00"
+   "last_checked_at": "2026-12-30T03:15:49.060199+00:00"
   }
  ]
 }
