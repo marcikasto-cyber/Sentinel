@@ -1662,7 +1662,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T06:00:54.431659+00:00"
+   "last_checked_at": "2026-12-30T06:15:39.715787+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -1800,7 +1800,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T06:00:54.431659+00:00"
+   "last_checked_at": "2026-12-30T06:15:39.715787+00:00"
   },
   {
    "id": "USDCAD-1798551048",
@@ -1826,7 +1826,7 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 75,
-   "current_sl": 1.4405084313177112,
+   "current_sl": 1.440800328406498,
    "tp1_hit": true,
    "management": [
     {
@@ -1870,6 +1870,12 @@
      "action": "Trailing",
      "detail": "Stop naar 1.44051 (1.5×ATR / structuur, prijs 1.44209)",
      "sl": 1.4405084313177112
+    },
+    {
+     "t": "2026-12-30T06:15:39.715787+00:00",
+     "action": "Trailing",
+     "detail": "Stop naar 1.4408 (1.5×ATR / structuur, prijs 1.44233)",
+     "sl": 1.440800328406498
     }
    ],
    "plan": {
@@ -1908,7 +1914,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T06:00:54.431659+00:00",
+   "last_checked_at": "2026-12-30T06:15:39.715787+00:00",
    "tp1_at": "2026-12-30T03:15:49.060199+00:00"
   },
   {
@@ -2060,7 +2066,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T06:00:54.431659+00:00"
+   "last_checked_at": "2026-12-30T06:15:39.715787+00:00"
   },
   {
    "id": "USDJPY-1798555538",
@@ -2124,7 +2130,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T06:00:54.431659+00:00"
+   "last_checked_at": "2026-12-30T06:15:39.715787+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2188,7 +2194,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T06:00:54.431659+00:00"
+   "last_checked_at": "2026-12-30T06:15:39.715787+00:00"
   }
  ]
 }
