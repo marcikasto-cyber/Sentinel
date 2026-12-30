@@ -1662,7 +1662,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T10:15:40.744870+00:00"
+   "last_checked_at": "2026-12-30T10:30:50.203592+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -1800,7 +1800,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T10:15:40.744870+00:00"
+   "last_checked_at": "2026-12-30T10:30:50.203592+00:00"
   },
   {
    "id": "USDCAD-1798551048",
@@ -1826,7 +1826,7 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 75,
-   "current_sl": 1.4420413979877278,
+   "current_sl": 1.442071397987728,
    "tp1_hit": true,
    "management": [
     {
@@ -1900,6 +1900,12 @@
      "action": "Trailing",
      "detail": "Stop naar 1.44204 (1.5×ATR / structuur, prijs 1.44365)",
      "sl": 1.4420413979877278
+    },
+    {
+     "t": "2026-12-30T10:30:50.203592+00:00",
+     "action": "Trailing",
+     "detail": "Stop naar 1.44207 (1.5×ATR / structuur, prijs 1.44369)",
+     "sl": 1.442071397987728
     }
    ],
    "plan": {
@@ -1938,7 +1944,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T10:15:40.744870+00:00",
+   "last_checked_at": "2026-12-30T10:30:50.203592+00:00",
    "tp1_at": "2026-12-30T03:15:49.060199+00:00"
   },
   {
@@ -2090,7 +2096,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T10:15:40.744870+00:00"
+   "last_checked_at": "2026-12-30T10:30:50.203592+00:00"
   },
   {
    "id": "USDJPY-1798555538",
@@ -2154,7 +2160,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T10:15:40.744870+00:00"
+   "last_checked_at": "2026-12-30T10:30:50.203592+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2218,7 +2224,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T10:15:40.744870+00:00"
+   "last_checked_at": "2026-12-30T10:30:50.203592+00:00"
   },
   {
    "id": "BTCUSD-1798623938",
@@ -2282,7 +2288,7 @@
    "session": "Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T10:15:40.744870+00:00"
+   "last_checked_at": "2026-12-30T10:30:50.203592+00:00"
   }
  ]
 }
