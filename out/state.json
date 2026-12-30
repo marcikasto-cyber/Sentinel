@@ -1662,7 +1662,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T11:30:50.194595+00:00"
+   "last_checked_at": "2026-12-30T11:45:38.146431+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -1763,7 +1763,14 @@
    "quality": 75,
    "current_sl": 0.8609895,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-30T11:45:38.146431+00:00",
+     "action": "Gesloten: Tijd verstreken",
+     "detail": "Resultaat +0.36R — op 0.868015 (+0.36R)",
+     "sl": 0.8609895
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -1783,10 +1790,10 @@
    "data_age_min": 0.8,
    "price_time": "2026-12-29T11:30:00+00:00",
    "expires_at": "2026-12-30T11:30:50.277298+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "EXPIRED",
+   "close_price": 0.868015,
+   "closed_at": "2026-12-30T11:45:38.146431+00:00",
+   "r_result": 0.36,
    "patterns": [
     "lange onderlont",
     "groene candle sluit bij de high"
@@ -1800,7 +1807,8 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T11:30:50.194595+00:00"
+   "last_checked_at": "2026-12-30T11:45:38.146431+00:00",
+   "exit_reason": "Tijd verstreken"
   },
   {
    "id": "USDCAD-1798551048",
@@ -1906,6 +1914,12 @@
      "action": "Trailing",
      "detail": "Stop naar 1.44207 (1.5×ATR / structuur, prijs 1.44369)",
      "sl": 1.442071397987728
+    },
+    {
+     "t": "2026-12-30T11:45:38.146431+00:00",
+     "action": "Gesloten: TP2 geraakt",
+     "detail": "Resultaat +2.50R — deelwinst op TP1 + rest op 1.44413 (+3.00R)",
+     "sl": 1.442071397987728
     }
    ],
    "plan": {
@@ -1927,10 +1941,10 @@
    "data_age_min": 0.8,
    "price_time": "2026-12-29T13:30:00+00:00",
    "expires_at": "2026-12-30T13:30:48.198405+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "WIN",
+   "close_price": 1.4441315000000003,
+   "closed_at": "2026-12-30T11:45:38.146431+00:00",
+   "r_result": 2.5,
    "patterns": [
     "lange onderlont",
     "groene candle sluit bij de high"
@@ -1944,8 +1958,9 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T11:30:50.194595+00:00",
-   "tp1_at": "2026-12-30T03:15:49.060199+00:00"
+   "last_checked_at": "2026-12-30T11:45:38.146431+00:00",
+   "tp1_at": "2026-12-30T03:15:49.060199+00:00",
+   "exit_reason": "TP2 geraakt"
   },
   {
    "id": "AUDUSD-1798552852",
@@ -2096,7 +2111,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T11:30:50.194595+00:00"
+   "last_checked_at": "2026-12-30T11:45:38.146431+00:00"
   },
   {
    "id": "USDJPY-1798555538",
@@ -2160,7 +2175,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T11:30:50.194595+00:00"
+   "last_checked_at": "2026-12-30T11:45:38.146431+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2224,7 +2239,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T11:30:50.194595+00:00"
+   "last_checked_at": "2026-12-30T11:45:38.146431+00:00"
   },
   {
    "id": "BTCUSD-1798623938",
@@ -2288,7 +2303,7 @@
    "session": "Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T11:30:50.194595+00:00"
+   "last_checked_at": "2026-12-30T11:45:38.146431+00:00"
   }
  ]
 }
