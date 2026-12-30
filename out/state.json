@@ -1662,7 +1662,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T15:45:38.333982+00:00"
+   "last_checked_at": "2026-12-30T16:00:58.281301+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -2183,7 +2183,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T15:45:38.333982+00:00"
+   "last_checked_at": "2026-12-30T16:00:58.281301+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2211,7 +2211,14 @@
    "quality": 75,
    "current_sl": 27579.4325,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-30T16:00:58.281301+00:00",
+     "action": "Gesloten: Tijd verstreken",
+     "detail": "Resultaat -0.65R — op 27703 (-0.65R)",
+     "sl": 27579.4325
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -2231,10 +2238,10 @@
    "data_age_min": 4.0,
    "price_time": "2026-12-29T15:55:00+00:00",
    "expires_at": "2026-12-30T15:59:02.081330+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "EXPIRED",
+   "close_price": 27702.955,
+   "closed_at": "2026-12-30T16:00:58.281301+00:00",
+   "r_result": -0.65,
    "patterns": [
     "lange onderlont"
    ],
@@ -2247,7 +2254,8 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T15:45:38.333982+00:00"
+   "last_checked_at": "2026-12-30T16:00:58.281301+00:00",
+   "exit_reason": "Tijd verstreken"
   },
   {
    "id": "BTCUSD-1798623938",
@@ -2311,7 +2319,7 @@
    "session": "Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T15:45:38.333982+00:00"
+   "last_checked_at": "2026-12-30T16:00:58.281301+00:00"
   },
   {
    "id": "USDCHF-1798632936",
@@ -2375,7 +2383,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T15:45:38.333982+00:00"
+   "last_checked_at": "2026-12-30T16:00:58.281301+00:00"
   },
   {
    "id": "AUDUSD-1798641050",
@@ -2440,7 +2448,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T15:45:38.333982+00:00"
+   "last_checked_at": "2026-12-30T16:00:58.281301+00:00"
   }
  ]
 }
