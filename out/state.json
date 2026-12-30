@@ -1662,7 +1662,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T14:15:57.180062+00:00"
+   "last_checked_at": "2026-12-30T14:30:50.907620+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -2072,7 +2072,14 @@
    "quality": 75,
    "current_sl": 0.540478,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-30T14:30:50.907620+00:00",
+     "action": "Gesloten: Tijd verstreken",
+     "detail": "Resultaat +0.26R — op 0.53589 (+0.26R)",
+     "sl": 0.540478
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -2094,10 +2101,10 @@
    "data_age_min": 0.8,
    "price_time": "2026-12-29T14:30:00+00:00",
    "expires_at": "2026-12-30T14:30:49.351207+00:00",
-   "status": "OPEN",
-   "close_price": null,
-   "closed_at": null,
-   "r_result": null,
+   "status": "EXPIRED",
+   "close_price": 0.53589,
+   "closed_at": "2026-12-30T14:30:50.907620+00:00",
+   "r_result": 0.26,
    "patterns": [
     "lange bovenlont",
     "rode candle sluit bij de low"
@@ -2111,7 +2118,8 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T14:15:57.180062+00:00"
+   "last_checked_at": "2026-12-30T14:30:50.907620+00:00",
+   "exit_reason": "Tijd verstreken"
   },
   {
    "id": "USDJPY-1798555538",
@@ -2175,7 +2183,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T14:15:57.180062+00:00"
+   "last_checked_at": "2026-12-30T14:30:50.907620+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2239,7 +2247,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T14:15:57.180062+00:00"
+   "last_checked_at": "2026-12-30T14:30:50.907620+00:00"
   },
   {
    "id": "BTCUSD-1798623938",
@@ -2303,7 +2311,7 @@
    "session": "Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T14:15:57.180062+00:00"
+   "last_checked_at": "2026-12-30T14:30:50.907620+00:00"
   },
   {
    "id": "USDCHF-1798632936",
@@ -2367,7 +2375,71 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-30T14:15:57.180062+00:00"
+   "last_checked_at": "2026-12-30T14:30:50.907620+00:00"
+  },
+  {
+   "id": "AUDUSD-1798641050",
+   "symbol": "AUDUSD",
+   "name": "AUD/USD",
+   "kind": "forex",
+   "side": "short",
+   "type": "INTRADAY",
+   "verdict": "SELL",
+   "entry": 0.64755,
+   "sl": 0.6488921961943742,
+   "tp": 0.6448656076112514,
+   "tp1": 0.6448656076112514,
+   "tp2": 0.6435234114168772,
+   "tp3": null,
+   "tp4": null,
+   "risk": 0.0013421961943742566,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 75,
+   "current_sl": 0.6488921961943742,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.37,
+   "risk_usd": 49.66,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-30T14:30:50.907620+00:00",
+   "data_age_min": 0.8,
+   "price_time": "2026-12-30T14:30:00+00:00",
+   "expires_at": "2026-12-31T14:30:50.907620+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "lange bovenlont",
+    "rode candle sluit bij de low"
+   ],
+   "zone": {
+    "top": 0.6487,
+    "bottom": 0.64757,
+    "touches": 3
+   },
+   "fib_confluence": false,
+   "session": "Londen, New York",
+   "killzone": "New York open",
+   "news_next": "2026-12-30T19:00:00+00:00"
   }
  ]
 }
