@@ -1616,8 +1616,8 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 80,
-   "current_sl": 1.4394166549529417,
-   "tp1_hit": false,
+   "current_sl": 1.441279964858825,
+   "tp1_hit": true,
    "management": [
     {
      "t": "2026-12-29T20:01:05.176231+00:00",
@@ -1642,6 +1642,18 @@
      "action": "Structuurbeveiliging",
      "detail": "Stop naar laatste swingbodem 1.43942 (0.5×ATR buffer)",
      "sl": 1.4394166549529417
+    },
+    {
+     "t": "2026-12-31T17:00:54.779535+00:00",
+     "action": "Deelwinst op TP1",
+     "detail": "50% verkocht op TP1 (2R); stop naar winstlock +0.5R (1.43909)",
+     "sl": 1.4394166549529417
+    },
+    {
+     "t": "2026-12-31T17:00:54.779535+00:00",
+     "action": "Trailing",
+     "detail": "Stop naar 1.44128 (1.5×ATR / structuur, prijs 1.44487)",
+     "sl": 1.441279964858825
     }
    ],
    "plan": {
@@ -1680,7 +1692,8 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T16:45:38.576371+00:00"
+   "last_checked_at": "2026-12-31T17:00:54.779535+00:00",
+   "tp1_at": "2026-12-31T17:00:54.779535+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -2201,7 +2214,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T16:45:38.576371+00:00"
+   "last_checked_at": "2026-12-31T17:00:54.779535+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2560,7 +2573,7 @@
    "session": "New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T16:45:38.576371+00:00"
+   "last_checked_at": "2026-12-31T17:00:54.779535+00:00"
   },
   {
    "id": "USDJPY-1798704057",
@@ -2624,7 +2637,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-31T16:45:38.576371+00:00"
+   "last_checked_at": "2026-12-31T17:00:54.779535+00:00"
   },
   {
    "id": "EURAUD-1798704057",
@@ -2688,7 +2701,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-31T16:45:38.576371+00:00"
+   "last_checked_at": "2026-12-31T17:00:54.779535+00:00"
   },
   {
    "id": "XAUUSD-1798707658",
