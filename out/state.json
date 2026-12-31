@@ -1616,7 +1616,7 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 80,
-   "current_sl": 1.441859964858825,
+   "current_sl": 1.4420399648588251,
    "tp1_hit": true,
    "management": [
     {
@@ -1660,6 +1660,12 @@
      "action": "Trailing",
      "detail": "Stop naar 1.44186 (1.5×ATR / structuur, prijs 1.44545)",
      "sl": 1.441859964858825
+    },
+    {
+     "t": "2026-12-31T18:30:50.199793+00:00",
+     "action": "Trailing",
+     "detail": "Stop naar 1.44204 (1.5×ATR / structuur, prijs 1.44564)",
+     "sl": 1.4420399648588251
     }
    ],
    "plan": {
@@ -1698,7 +1704,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T18:15:50.386006+00:00",
+   "last_checked_at": "2026-12-31T18:30:50.199793+00:00",
    "tp1_at": "2026-12-31T17:00:54.779535+00:00"
   },
   {
@@ -2220,7 +2226,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T18:15:50.386006+00:00"
+   "last_checked_at": "2026-12-31T18:30:50.199793+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2651,7 +2657,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-31T18:15:50.386006+00:00"
+   "last_checked_at": "2026-12-31T18:30:50.199793+00:00"
   },
   {
    "id": "EURAUD-1798704057",
@@ -2715,7 +2721,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-31T18:15:50.386006+00:00"
+   "last_checked_at": "2026-12-31T18:30:50.199793+00:00"
   },
   {
    "id": "XAUUSD-1798707658",
