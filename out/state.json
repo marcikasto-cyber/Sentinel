@@ -1662,7 +1662,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T00:15:36.417565+00:00"
+   "last_checked_at": "2026-12-31T00:30:51.162826+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -2183,7 +2183,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T00:15:36.417565+00:00"
+   "last_checked_at": "2026-12-31T00:30:51.162826+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2281,9 +2281,16 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 80,
-   "current_sl": 47313.653716834444,
+   "current_sl": 48834.0,
    "tp1_hit": false,
-   "management": [],
+   "management": [
+    {
+     "t": "2026-12-31T00:30:51.162826+00:00",
+     "action": "Break-even",
+     "detail": "Winst +1.27R ≥ 1R; stop naar entry 48834",
+     "sl": 48834.0
+    }
+   ],
    "plan": {
     "be_trigger_r": 1.0,
     "structure_trigger_r": 0.5,
@@ -2319,7 +2326,7 @@
    "session": "Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T00:15:36.417565+00:00"
+   "last_checked_at": "2026-12-31T00:30:51.162826+00:00"
   },
   {
    "id": "USDCHF-1798632936",
@@ -2383,7 +2390,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T00:15:36.417565+00:00"
+   "last_checked_at": "2026-12-31T00:30:51.162826+00:00"
   },
   {
    "id": "AUDUSD-1798641050",
@@ -2448,7 +2455,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T00:15:36.417565+00:00"
+   "last_checked_at": "2026-12-31T00:30:51.162826+00:00"
   },
   {
    "id": "NZDUSD-1798650057",
@@ -2512,7 +2519,7 @@
    "session": "New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T00:15:36.417565+00:00"
+   "last_checked_at": "2026-12-31T00:30:51.162826+00:00"
   }
  ]
 }
