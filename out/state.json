@@ -1616,7 +1616,7 @@
    "pip_size": null,
    "min_quality": 70,
    "quality": 80,
-   "current_sl": 1.4383221624857028,
+   "current_sl": 1.4383246698486112,
    "tp1_hit": false,
    "management": [
     {
@@ -1630,6 +1630,12 @@
      "action": "Structuurbeveiliging",
      "detail": "Stop naar laatste swingbodem 1.43832 (0.5×ATR buffer)",
      "sl": 1.4383221624857028
+    },
+    {
+     "t": "2026-12-31T08:00:57.450853+00:00",
+     "action": "Structuurbeveiliging",
+     "detail": "Stop naar laatste swingbodem 1.43832 (0.5×ATR buffer)",
+     "sl": 1.4383246698486112
     }
    ],
    "plan": {
@@ -1668,7 +1674,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T07:45:35.614669+00:00"
+   "last_checked_at": "2026-12-31T08:00:57.450853+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -2189,7 +2195,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T07:45:35.614669+00:00"
+   "last_checked_at": "2026-12-31T08:00:57.450853+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2332,7 +2338,7 @@
    "session": "Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T07:45:35.614669+00:00"
+   "last_checked_at": "2026-12-31T08:00:57.450853+00:00"
   },
   {
    "id": "USDCHF-1798632936",
@@ -2396,7 +2402,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T07:45:35.614669+00:00"
+   "last_checked_at": "2026-12-31T08:00:57.450853+00:00"
   },
   {
    "id": "AUDUSD-1798641050",
@@ -2533,7 +2539,133 @@
    "session": "New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T07:45:35.614669+00:00"
+   "last_checked_at": "2026-12-31T08:00:57.450853+00:00"
+  },
+  {
+   "id": "USDJPY-1798704057",
+   "symbol": "USDJPY",
+   "name": "USD/JPY",
+   "kind": "forex",
+   "side": "long",
+   "type": "INTRADAY",
+   "verdict": "BUY",
+   "entry": 162.4395,
+   "sl": 161.22030445000001,
+   "tp": 164.8778911,
+   "tp1": 164.8778911,
+   "tp2": 166.09708665,
+   "tp3": null,
+   "tp4": null,
+   "risk": 1.219195549999995,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 70,
+   "current_sl": 161.22030445000001,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.06,
+   "risk_usd": 45.03,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-31T08:00:57.450853+00:00",
+   "data_age_min": 1.0,
+   "price_time": "2026-12-31T08:00:00+00:00",
+   "expires_at": "2027-01-01T08:00:57.450853+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "lange onderlont"
+   ],
+   "zone": {
+    "top": 162.341137,
+    "bottom": 161.3665,
+    "touches": 7
+   },
+   "fib_confluence": true,
+   "session": "Tokio, Londen",
+   "killzone": "London open",
+   "news_next": null
+  },
+  {
+   "id": "EURAUD-1798704057",
+   "symbol": "EURAUD",
+   "name": "EUR/AUD",
+   "kind": "forex",
+   "side": "short",
+   "type": "SWING",
+   "verdict": "SELL",
+   "entry": 1.63001,
+   "sl": 1.638280828,
+   "tp": 1.6134683439999997,
+   "tp1": 1.6134683439999997,
+   "tp2": 1.6051975159999996,
+   "tp3": null,
+   "tp4": null,
+   "risk": 0.008270828000000119,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 70,
+   "current_sl": 1.638280828,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.09,
+   "risk_usd": 48.09,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-31T08:00:57.450853+00:00",
+   "data_age_min": 1.0,
+   "price_time": "2026-12-31T08:00:00+00:00",
+   "expires_at": "2027-01-05T08:00:57.450853+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "rode candle sluit bij de low"
+   ],
+   "zone": {
+    "top": 1.63435072,
+    "bottom": 1.60815,
+    "touches": 8
+   },
+   "fib_confluence": false,
+   "session": "Tokio, Londen",
+   "killzone": "London open",
+   "news_next": null
   }
  ]
 }
