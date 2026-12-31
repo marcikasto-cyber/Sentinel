@@ -1674,7 +1674,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T08:45:38.348309+00:00"
+   "last_checked_at": "2026-12-31T09:00:58.010433+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -2195,7 +2195,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T08:45:38.348309+00:00"
+   "last_checked_at": "2026-12-31T09:00:58.010433+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2338,7 +2338,7 @@
    "session": "Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T08:45:38.348309+00:00"
+   "last_checked_at": "2026-12-31T09:00:58.010433+00:00"
   },
   {
    "id": "USDCHF-1798632936",
@@ -2402,7 +2402,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T08:45:38.348309+00:00"
+   "last_checked_at": "2026-12-31T09:00:58.010433+00:00"
   },
   {
    "id": "AUDUSD-1798641050",
@@ -2539,7 +2539,7 @@
    "session": "New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T08:45:38.348309+00:00"
+   "last_checked_at": "2026-12-31T09:00:58.010433+00:00"
   },
   {
    "id": "USDJPY-1798704057",
@@ -2603,7 +2603,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-31T08:45:38.348309+00:00"
+   "last_checked_at": "2026-12-31T09:00:58.010433+00:00"
   },
   {
    "id": "EURAUD-1798704057",
@@ -2667,7 +2667,70 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-31T08:45:38.348309+00:00"
+   "last_checked_at": "2026-12-31T09:00:58.010433+00:00"
+  },
+  {
+   "id": "XAUUSD-1798707658",
+   "symbol": "XAUUSD",
+   "name": "Goud",
+   "kind": "metal",
+   "side": "short",
+   "type": "INTRADAY",
+   "verdict": "SELL",
+   "entry": 3558.821,
+   "sl": 3594.0212847253765,
+   "tp": 3488.4204305492467,
+   "tp1": 3488.4204305492467,
+   "tp2": 3453.22014582387,
+   "tp3": null,
+   "tp4": null,
+   "risk": 35.200284725376605,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 80,
+   "current_sl": 3594.0212847253765,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.01,
+   "risk_usd": 35.2,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-31T09:00:58.010433+00:00",
+   "data_age_min": 1.0,
+   "price_time": "2026-12-31T09:00:00+00:00",
+   "expires_at": "2027-01-01T09:00:58.010433+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "bearish engulfing"
+   ],
+   "zone": {
+    "top": 3590.258,
+    "bottom": 3567.875,
+    "touches": 3
+   },
+   "fib_confluence": true,
+   "session": "Londen",
+   "killzone": "London open",
+   "news_next": null
   }
  ]
 }
