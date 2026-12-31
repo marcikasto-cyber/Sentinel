@@ -1734,7 +1734,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T20:45:35.319772+00:00",
+   "last_checked_at": "2026-12-31T21:00:56.250968+00:00",
    "tp1_at": "2026-12-31T17:00:54.779535+00:00"
   },
   {
@@ -2256,7 +2256,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T20:45:35.319772+00:00"
+   "last_checked_at": "2026-12-31T21:00:56.250968+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2687,7 +2687,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-31T20:45:35.319772+00:00"
+   "last_checked_at": "2026-12-31T21:00:56.250968+00:00"
   },
   {
    "id": "EURAUD-1798704057",
@@ -2751,7 +2751,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-31T20:45:35.319772+00:00"
+   "last_checked_at": "2026-12-31T21:00:56.250968+00:00"
   },
   {
    "id": "XAUUSD-1798707658",
@@ -2899,6 +2899,69 @@
    "news_next": null,
    "last_checked_at": "2026-12-31T16:00:54.236141+00:00",
    "exit_reason": "Stop geraakt"
+  },
+  {
+   "id": "XAUUSD-1798750856",
+   "symbol": "XAUUSD",
+   "name": "Goud",
+   "kind": "metal",
+   "side": "short",
+   "type": "INTRADAY",
+   "verdict": "SELL",
+   "entry": 3571.41,
+   "sl": 3594.0166318323577,
+   "tp": 3526.196736335284,
+   "tp1": 3526.196736335284,
+   "tp2": 3503.5901045029264,
+   "tp3": null,
+   "tp4": null,
+   "risk": 22.606631832357834,
+   "rr": 2.0,
+   "rr_tp2": 3.0,
+   "rr_tp3": null,
+   "rr_tp4": null,
+   "targets_pips": null,
+   "pip_size": null,
+   "min_quality": 70,
+   "quality": 70,
+   "current_sl": 3594.0166318323577,
+   "tp1_hit": false,
+   "management": [],
+   "plan": {
+    "be_trigger_r": 1.0,
+    "structure_trigger_r": 0.5,
+    "tp1_r": 2.0,
+    "tp2_r": 3.0,
+    "tp1_partial_pct": 50,
+    "tp1_lock_r": 0.5,
+    "trail_atr": 1.5,
+    "swing_buffer_atr": 0.5
+   },
+   "review_warnings": [],
+   "lot": 0.02,
+   "risk_usd": 45.21,
+   "risk_pct": 0.5,
+   "account": 10000.0,
+   "opened_at": "2026-12-31T21:00:56.250968+00:00",
+   "data_age_min": 0.9,
+   "price_time": "2026-12-31T21:00:00+00:00",
+   "expires_at": "2027-01-01T21:00:56.250968+00:00",
+   "status": "OPEN",
+   "close_price": null,
+   "closed_at": null,
+   "r_result": null,
+   "patterns": [
+    "lange bovenlont"
+   ],
+   "zone": {
+    "top": 3590.258,
+    "bottom": 3567.875,
+    "touches": 3
+   },
+   "fib_confluence": true,
+   "session": "Sydney, New York",
+   "killzone": null,
+   "news_next": null
   }
  ]
 }
