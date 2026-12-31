@@ -1674,7 +1674,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T13:30:46.120441+00:00"
+   "last_checked_at": "2026-12-31T13:45:39.400809+00:00"
   },
   {
    "id": "GER40-1798538458",
@@ -2195,7 +2195,7 @@
    "session": "Londen, New York",
    "killzone": "New York open",
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T13:30:46.120441+00:00"
+   "last_checked_at": "2026-12-31T13:45:39.400809+00:00"
   },
   {
    "id": "NQ100-1798559942",
@@ -2554,7 +2554,7 @@
    "session": "New York",
    "killzone": null,
    "news_next": "2026-12-30T19:00:00+00:00",
-   "last_checked_at": "2026-12-31T13:30:46.120441+00:00"
+   "last_checked_at": "2026-12-31T13:45:39.400809+00:00"
   },
   {
    "id": "USDJPY-1798704057",
@@ -2618,7 +2618,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-31T13:30:46.120441+00:00"
+   "last_checked_at": "2026-12-31T13:45:39.400809+00:00"
   },
   {
    "id": "EURAUD-1798704057",
@@ -2682,7 +2682,7 @@
    "session": "Tokio, Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-31T13:30:46.120441+00:00"
+   "last_checked_at": "2026-12-31T13:45:39.400809+00:00"
   },
   {
    "id": "XAUUSD-1798707658",
@@ -2746,7 +2746,7 @@
    "session": "Londen",
    "killzone": "London open",
    "news_next": null,
-   "last_checked_at": "2026-12-31T13:30:46.120441+00:00"
+   "last_checked_at": "2026-12-31T13:45:39.400809+00:00"
   },
   {
    "id": "BTCUSD-1798718460",
@@ -2813,7 +2813,7 @@
    "session": "Londen",
    "killzone": null,
    "news_next": null,
-   "last_checked_at": "2026-12-31T13:30:46.120441+00:00"
+   "last_checked_at": "2026-12-31T13:45:39.400809+00:00"
   }
  ]
 }
